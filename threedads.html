@@ -148,6 +148,25 @@
     }
     .runline b { color: var(--bone); font-size: 14px; }
 
+    /* ── our record across the whole event ── */
+    .rec { width: 100%; border-collapse: collapse; }
+    .rec th {
+      text-align: left; padding: 9px 15px; font-family: 'Space Mono', monospace;
+      font-size: 10px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
+      color: var(--dim); background: rgba(0,0,0,.22); border-bottom: 1px solid var(--edge-in);
+    }
+    .rec th.n, .rec td.n { text-align: right; }
+    .rec td { padding: 11px 15px; border-bottom: 1px solid rgba(244,239,228,.05); font-size: 15px; }
+    .rec tbody tr:last-child td { border-bottom: none; }
+    .rec .who { color: var(--bone); font-weight: 600; }
+    .rec .wl { font-family: 'Space Mono', monospace; font-size: 14px; font-weight: 700; white-space: nowrap; }
+    .rec .pc { font-family: 'Space Mono', monospace; font-size: 13px; color: var(--dim); white-space: nowrap; }
+    .rec tfoot td {
+      padding: 10px 15px; background: rgba(0,0,0,.22); border-top: 1px solid var(--edge-in);
+      font-family: 'Space Mono', monospace; font-size: 12px; color: var(--faint);
+    }
+    .rec tfoot .wl { color: var(--bone); font-size: 14px; }
+
     .quiet { padding: 26px 16px; text-align: center; color: var(--faint); font-size: 14.5px; }
 
     /* ── scoring, kept out of the way at the bottom ── */
@@ -250,6 +269,7 @@
 
     <div class="tabs" id="tabs"></div>
     <div id="view"></div>
+    <div id="record"></div>
 
     <!-- ── scoring lives down here, out of a watcher's way ────── -->
     <details class="admin" id="admin">
@@ -342,8 +362,10 @@
     </details>
 
     <p class="foot">
+      <a href="index.html">Kemmerer Pool League</a> &nbsp;&middot;&nbsp;
       <a href="tricity.html">Tri City signup</a> &nbsp;&middot;&nbsp;
       <a href="tricity-roster.html">Rosters</a> &nbsp;&middot;&nbsp;
+      three dads v1.02 &nbsp;&middot;&nbsp;
       <span id="stamp"></span>
     </p>
   </main>
@@ -363,7 +385,7 @@
      helpers like esc() — declaring the same name out here throws at
      parse time and silently kills the whole page.
 
-     threedads.html v1.01
+     threedads.html v1.02
      ═══════════════════════════════════════════════════════════════ */
   (function () {
 
@@ -514,6 +536,62 @@
     return board + `<div class="card">${rounds}</div>`;
   }
 
+  /* ── our side's record across the whole event ────────────────
+     Every game anyone of ours has played, the match on now included,
+     so it keeps moving while you watch. Only our players — the other
+     teams keep their own book. */
+  function drawRecord() {
+    const all = [];
+    if (D.live) all.push(D.live);
+    (D.history || []).forEach(m => all.push(m));
+
+    const by = new Map();
+    let matches = 0;
+    all.forEach(m => {
+      let any = false;
+      (m.games || []).forEach(g => {
+        if (!g.winner || !g.us) return;
+        any = true;
+        const k = key(g.us);
+        if (!by.has(k)) by.set(k, { name: g.us, w: 0, l: 0 });
+        const row = by.get(k);
+        if (g.winner === 'us') row.w++; else row.l++;
+      });
+      if (any) matches++;
+    });
+
+    if (!by.size) { document.getElementById('record').innerHTML = ''; return; }
+
+    const rows = [...by.values()].sort((a, b) => {
+      const pa = a.w / (a.w + a.l), pb = b.w / (b.w + b.l);
+      return pb - pa || b.w - a.w || a.name.localeCompare(b.name);
+    });
+    const W = rows.reduce((a, r) => a + r.w, 0);
+    const L = rows.reduce((a, r) => a + r.l, 0);
+    const pct = n => (n.w + n.l) ? Math.round((n.w / (n.w + n.l)) * 100) + '%' : '—';
+
+    document.getElementById('record').innerHTML = `
+      <div class="card">
+        <div class="card-hd">
+          <span class="t">Our record this event</span>
+          <span class="m">${matches} match${matches === 1 ? '' : 'es'}${D.live ? ' · one on now' : ''}</span>
+        </div>
+        <table class="rec">
+          <thead><tr><th>Player</th><th class="n">W&ndash;L</th><th class="n">Win %</th></tr></thead>
+          <tbody>${rows.map(r => `<tr>
+            <td class="who">${esc(r.name)}</td>
+            <td class="n wl">${r.w}&ndash;${r.l}</td>
+            <td class="n pc">${pct(r)}</td>
+          </tr>`).join('')}</tbody>
+          <tfoot><tr>
+            <td>Three Dads and a Mitch</td>
+            <td class="n wl">${W}&ndash;${L}</td>
+            <td class="n">${W + L ? Math.round((W / (W + L)) * 100) + '%' : '—'}</td>
+          </tr></tfoot>
+        </table>
+      </div>`;
+  }
+
   function draw() {
     if (!D) return;
     drawTabs();
@@ -524,6 +602,8 @@
       ? matchView(show, TAB === 'live')
       : `<div class="card"><div class="quiet">No match on right now.${
           (D.history || []).length ? ' Pick a date above to look back at one.' : ''}</div></div>`;
+
+    drawRecord();
 
     $('stamp').textContent = D.updatedAt
       ? 'Updated ' + new Date(D.updatedAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
