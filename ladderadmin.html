@@ -129,7 +129,7 @@
       <h1>Ladder admin</h1>
       <p class="sub">
         Everything here shows up on <a href="ladder.html">the public page</a> straight away.
-        Up to two places per challenge; off the ladder, it's #14 or #15 only.
+        Up to two places per challenge, winner and loser swap; off the ladder, it's #14 or #15 only.
       </p>
 
       <!-- ── waiting on an officer ─────────────────────────────── -->
@@ -266,7 +266,7 @@
         <a href="ladder.html">The public page</a> &nbsp;&middot;&nbsp;
         <a href="officers.html">Officers</a> &nbsp;&middot;&nbsp;
         <a href="league.html?lg=8ball&view=players">Players report</a>
-        &nbsp;&middot;&nbsp; ladder admin v1.10
+        &nbsp;&middot;&nbsp; ladder admin v1.11
       </p>
     </div>
   </main>
@@ -275,7 +275,7 @@
   <script src="fargo-match.js?v=1.07"></script>
   <script>
   /* ────────────────────────────────────────────────────────────────
-     ladderadmin.html v1.10 — officers only.
+     ladderadmin.html v1.11 — officers only.
 
      The rules are enforced by /api/ladder; this page shows what a
      match would do before it's saved, and says why when the answer is
@@ -386,8 +386,8 @@
       const d = pl.rank - pw.rank;          /* negative: the winner came from below */
       if (d < 0 && -d <= REACH) {
         const passed = pw.rank - pl.rank - 1;
-        return { ok: true, html: `<b>${esc(pw.name)}</b> (${at(pw)}) takes ${at(pl)}; <b>${esc(pl.name)}</b> drops to #${pl.rank + 1}`
-          + (passed > 0 ? `, and the player in between slides down one.` : '.') };
+        return { ok: true, html: `<b>${esc(pw.name)}</b> and <b>${esc(pl.name)}</b> trade places — ${at(pl)} and ${at(pw)}`
+          + (passed > 0 ? `, with #${pl.rank + 1} staying put.` : '.') };
       }
       if (d > 0 && d <= REACH) return { ok: true, html: `<b>${esc(pw.name)}</b> holds ${at(pw)} — no movement.` };
       return { ok: false, html: `Those two are ${Math.abs(d)} places apart. A challenge only goes up ${REACH}.` };

@@ -294,7 +294,7 @@
       </summary>
       <ul class="rules">
         <li><span class="n">1</span><span>The ladder started with the <b>top 15 shooting averages</b> in the league. After that it&rsquo;s won and lost on the table &mdash; league stats don&rsquo;t move anybody.</span></li>
-        <li><span class="n">2</span><span>You may challenge <b>one or two places above you</b>, no further. Win and you take their place &mdash; anybody in between slides down one. Lose and nothing moves.</span></li>
+        <li><span class="n">2</span><span>You may challenge <b>one or two places above you</b>, no further. Win and you <b>swap places</b>. Lose and nothing moves. Nobody else on the ladder is touched either way &mdash; if #3 beats #1 they trade, and #2 stays #2.</span></li>
         <li><span class="n">3</span><span>Not on the ladder yet? You can challenge <b>#14 or #15</b>. Win and you take their place &mdash; they come off the ladder and have to work their way back on the same way.</span></li>
         <li><span class="n">4</span><span>Put the challenge out <b>on our Facebook page or straight to the player</b>. They have <b>48 hours</b> to answer and get a night in the book, or they forfeit the place.</span></li>
         <li><span class="n">5</span><span>Every match is a <b>race to 5</b>. Ratings don&rsquo;t matter.</span></li>
@@ -379,13 +379,13 @@
           <img src="images/bca-pool-league.png" alt="BCA Pool League" loading="lazy">
         </a>
       </div>
-      <div><a href="index.html">Kemmerer Pool League</a> &nbsp;&middot;&nbsp; ladder v1.14</div>
+      <div><a href="index.html">Kemmerer Pool League</a> &nbsp;&middot;&nbsp; ladder v1.16</div>
     </div>
   </footer>
 
   <script>
   /* ────────────────────────────────────────────────────────────────
-     ladder.html v1.14 — the public side of the challenge ladder.
+     ladder.html v1.16 — the public side of the challenge ladder.
      Reads /api/ladder, which anyone may read and only officers write.
      ──────────────────────────────────────────────────────────────── */
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c =>
