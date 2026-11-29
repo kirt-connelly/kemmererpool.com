@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Three Dads and a Mitch — Kemmerer Pool League</title>
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#14100c" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --night: #14100c; --night2: #1d1712; --bone: #f4efe4; --dim: #9d9282; --faint: #8d8172;
+      --brass: #d4a13c; --green: #4fae86; --loss: #c0553f;
+      --felt: #1c5142; --felt-lo: #102e26;
+      --edge: rgba(244,239,228,.13); --edge-in: rgba(244,239,228,.10);
+      --radius: 9px; --radius-sm: 6px;
+    }
+    body {
+      background-color: var(--night);
+      background-image: linear-gradient(180deg, rgba(28,81,66,.22), rgba(28,81,66,.07) 58%, rgba(28,81,66,0));
+      background-repeat: no-repeat; background-size: 100% 460px;
+      color: var(--bone); font-family: 'Barlow', system-ui, sans-serif; font-size: 16px; line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--brass); text-decoration: none; }
+    a:hover { color: var(--bone); }
+    .wrap { max-width: 860px; margin: 0 auto; padding: 22px 20px 60px; }
+    .hide { display: none !important; }
+
+    .mast { border-bottom: 1px solid var(--edge); background: rgba(0,0,0,.35); }
+    .mast-in {
+      max-width: 860px; margin: 0 auto; padding: 11px 20px;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .eight {
+      width: 22px; height: 22px; border-radius: 50%; background: #100d0a; flex: none;
+      display: grid; place-items: center;
+      box-shadow: inset 0 0 0 1px rgba(244,239,228,.18);
+    }
+    .eight span {
+      width: 11px; height: 11px; border-radius: 50%; background: var(--bone);
+      font: 700 7px/11px 'Space Mono', monospace; color: #100d0a; text-align: center;
+    }
+    .mast b { font-size: 14px; font-weight: 700; letter-spacing: .01em; }
+    .mast .sp { margin-left: auto; }
+    .mast a { font-family: 'Space Mono', monospace; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
+
+    .eyebrow {
+      font-family: 'Space Mono', monospace; font-size: 11px; font-weight: 700;
+      letter-spacing: .18em; text-transform: uppercase; color: var(--brass);
+    }
+    h1 { font-size: clamp(26px, 6vw, 38px); font-weight: 800; letter-spacing: -.02em; margin: 5px 0 6px; }
+    .lede { color: var(--dim); font-size: 16.5px; max-width: 60ch; }
+
+    /* ── tabs: live match plus everything already played ── */
+    .tabs { display: flex; gap: 7px; flex-wrap: wrap; margin: 20px 0 0; }
+    .tab {
+      font-family: 'Space Mono', monospace; font-size: 11px; font-weight: 700;
+      letter-spacing: .1em; text-transform: uppercase;
+      padding: 9px 13px; border-radius: var(--radius-sm); cursor: pointer;
+      border: 1px solid var(--edge); background: rgba(0,0,0,.2); color: var(--dim);
+    }
+    .tab:hover { color: var(--bone); }
+    .tab.on { border-color: rgba(212,161,60,.55); background: rgba(212,161,60,.14); color: var(--brass); }
+    .tab .w { color: var(--green); }
+    .tab .l { color: var(--loss); }
+    .tab.live.on { border-color: rgba(79,174,134,.6); background: rgba(79,174,134,.14); color: var(--green); }
+    .dot {
+      display: inline-block; width: 6px; height: 6px; border-radius: 50%;
+      background: var(--green); margin-right: 6px; vertical-align: 1px;
+      animation: pulse 2s ease-in-out infinite;
+    }
+    @keyframes pulse { 0%,100% { opacity: 1 } 50% { opacity: .35 } }
+
+    .card { background: rgba(0,0,0,.18); border: 1px solid var(--edge); border-radius: var(--radius); margin-top: 16px; overflow: hidden; }
+    .card-hd {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 15px; background: rgba(0,0,0,.28); border-bottom: 1px solid var(--edge-in); min-height: 40px;
+    }
+    .card-hd .t {
+      font-family: 'Space Mono', monospace; font-size: 11px; font-weight: 700;
+      letter-spacing: .14em; text-transform: uppercase; color: var(--brass);
+    }
+    .card-hd .m { font-family: 'Space Mono', monospace; font-size: 11px; color: var(--faint); }
+
+    /* ── the scoreboard ── */
+    .board { padding: 18px 16px; }
+    .vs { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; }
+    .vs .side { text-align: center; min-width: 0; }
+    .vs .nm { font-weight: 700; font-size: 15px; line-height: 1.25; }
+    .vs .nm.us { color: var(--brass); }
+    .vs .sc {
+      font-family: 'Space Mono', monospace; font-weight: 700;
+      font-size: clamp(38px, 12vw, 58px); line-height: 1.05; letter-spacing: -.02em;
+    }
+    .vs .side.lead .sc { color: var(--green); }
+    .vs .side.trail .sc { color: var(--dim); }
+    .vs .dash { font-family: 'Space Mono', monospace; font-size: 22px; color: var(--faint); }
+    .vs .rt { font-family: 'Space Mono', monospace; font-size: 11px; color: var(--faint); margin-top: 2px; }
+    .spotline {
+      margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--edge-in);
+      font-size: 14.5px; color: var(--dim); text-align: center;
+    }
+    .spotline b { color: var(--bone); }
+    .statusline { margin-top: 8px; text-align: center; font-family: 'Space Mono', monospace; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--faint); }
+
+    /* ── rounds ── */
+    .round { border-top: 1px solid var(--edge-in); }
+    .round:first-child { border-top: none; }
+    .round-hd {
+      display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
+      padding: 10px 15px; background: rgba(0,0,0,.14);
+    }
+    .round-hd .r {
+      font-family: 'Space Mono', monospace; font-size: 11px; font-weight: 700;
+      letter-spacing: .14em; text-transform: uppercase; color: var(--dim);
+    }
+    .round-hd .res { font-family: 'Space Mono', monospace; font-size: 13px; font-weight: 700; color: var(--faint); }
+    .round-hd .res.w { color: var(--green); }
+    .round-hd .res.l { color: var(--loss); }
+    .g {
+      display: grid; grid-template-columns: 26px 1fr auto 1fr; gap: 8px;
+      align-items: center; padding: 9px 15px; border-top: 1px solid rgba(244,239,228,.05);
+      font-size: 15px;
+    }
+    .g .no { font-family: 'Space Mono', monospace; font-size: 11px; color: var(--faint); }
+    .g .p { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .g .p.them { text-align: right; color: var(--dim); }
+    .g .p.win { color: var(--green); font-weight: 700; }
+    .g .sc { font-family: 'Space Mono', monospace; font-size: 14px; font-weight: 700; white-space: nowrap; }
+    .g.pending { opacity: .45; }
+    .g.pending .sc { color: var(--faint); font-weight: 400; }
+    .flag {
+      font-family: 'Space Mono', monospace; font-size: 9px; font-weight: 700; letter-spacing: .1em;
+      color: var(--brass); border: 1px solid rgba(212,161,60,.45); border-radius: 3px;
+      padding: 1px 4px; margin-left: 5px; vertical-align: 1px;
+    }
+    .runline {
+      padding: 9px 15px; background: rgba(0,0,0,.22); border-top: 1px solid var(--edge-in);
+      display: flex; justify-content: space-between; align-items: baseline;
+      font-family: 'Space Mono', monospace; font-size: 12px; color: var(--faint);
+    }
+    .runline b { color: var(--bone); font-size: 14px; }
+
+    .quiet { padding: 26px 16px; text-align: center; color: var(--faint); font-size: 14.5px; }
+
+    /* ── scoring, kept out of the way at the bottom ── */
+    details.admin { margin-top: 30px; border-top: 1px solid var(--edge); padding-top: 18px; }
+    details.admin > summary {
+      cursor: pointer; list-style: none;
+      font-family: 'Space Mono', monospace; font-size: 11px; font-weight: 700;
+      letter-spacing: .14em; text-transform: uppercase; color: var(--faint);
+    }
+    details.admin > summary::-webkit-details-marker { display: none; }
+    details.admin > summary:hover { color: var(--brass); }
+    details.admin .caret { display: inline-block; color: var(--brass); font-size: 15px; line-height: 0; margin-left: 8px; vertical-align: -2px; transition: transform .18s ease; }
+    details.admin[open] .caret { transform: rotate(90deg); }
+
+    label {
+      display: block; font-family: 'Space Mono', monospace; font-size: 10px; font-weight: 700;
+      letter-spacing: .12em; text-transform: uppercase; color: var(--faint); margin-bottom: 5px;
+    }
+    input, select {
+      width: 100%; min-width: 0; max-width: 100%; min-height: 46px;
+      background: var(--night); border: 1px solid var(--edge-in); color: var(--bone);
+      border-radius: var(--radius-sm); padding: 10px 12px;
+      font-family: 'Barlow', system-ui, sans-serif; font-size: 16px; line-height: 1.3;
+    }
+    input:focus, select:focus { outline: none; border-color: var(--brass); }
+    select {
+      -webkit-appearance: none; appearance: none; padding-right: 32px;
+      background-image: linear-gradient(45deg, transparent 50%, var(--brass) 50%),
+                        linear-gradient(135deg, var(--brass) 50%, transparent 50%);
+      background-position: calc(100% - 17px) 50%, calc(100% - 12px) 50%;
+      background-size: 5px 5px, 5px 5px; background-repeat: no-repeat;
+    }
+    input[type="date"] { -webkit-appearance: none; appearance: none; text-align: left; display: block; }
+    .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 12px; }
+    .row > * { min-width: 0; }
+    .body { padding: 15px; }
+    .btns { display: flex; gap: 9px; align-items: center; flex-wrap: wrap; margin-top: 14px; }
+    button {
+      font-family: 'Space Mono', monospace; font-size: 11px; font-weight: 700; letter-spacing: .1em;
+      text-transform: uppercase; color: var(--brass); background: rgba(212,161,60,.1);
+      border: 1px solid rgba(212,161,60,.4); border-radius: var(--radius-sm);
+      padding: 12px 16px; cursor: pointer;
+    }
+    button:hover:not(:disabled) { background: rgba(212,161,60,.22); color: var(--bone); }
+    button:disabled { opacity: .45; cursor: default; }
+    button.danger { color: var(--loss); border-color: rgba(192,85,63,.45); background: rgba(192,85,63,.1); }
+    button.danger:hover:not(:disabled) { background: rgba(192,85,63,.22); color: var(--bone); }
+    button.good { color: var(--green); border-color: rgba(79,174,134,.45); background: rgba(79,174,134,.1); }
+    button.good:hover:not(:disabled) { background: rgba(79,174,134,.22); color: var(--bone); }
+    .seg { display: flex; gap: 0; }
+    .seg button { flex: 1; border-radius: 0; border-right-width: 0; }
+    .seg button:first-child { border-radius: var(--radius-sm) 0 0 var(--radius-sm); }
+    .seg button:last-child { border-radius: 0 var(--radius-sm) var(--radius-sm) 0; border-right-width: 1px; }
+    .seg button.on { background: rgba(212,161,60,.3); color: var(--bone); }
+    .sub { color: var(--faint); font-size: 13.5px; margin-top: 8px; }
+    .say { margin-top: 12px; padding: 10px 12px; border-radius: var(--radius-sm); font-size: 14.5px; display: none; }
+    .say.ok  { display: block; background: rgba(79,174,134,.12); border: 1px solid rgba(79,174,134,.35); color: var(--green); }
+    .say.bad { display: block; background: rgba(192,85,63,.12); border: 1px solid rgba(192,85,63,.35); color: var(--loss); }
+
+    .gate { max-width: 360px; margin: 56px auto; }
+    .foot { margin-top: 26px; padding-top: 15px; border-top: 1px solid var(--edge); color: var(--faint); font-size: 13px; }
+
+    @media (max-width: 560px) {
+      .wrap { padding: 16px 14px 48px; }
+      .row { grid-template-columns: 1fr; }
+      .g { grid-template-columns: 22px 1fr auto 1fr; gap: 6px; padding: 9px 12px; font-size: 14px; }
+      .btns button { flex: 1; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="mast">
+    <div class="mast-in">
+      <span class="eight"><span>8</span></span>
+      <b>Three Dads and a Mitch</b>
+      <span class="sp"></span>
+      <a href="index.html">Home</a>
+    </div>
+  </header>
+
+  <!-- ── the way in ───────────────────────────────────────────── -->
+  <main class="wrap gate" id="gate">
+    <div class="card">
+      <div class="card-hd"><span class="t">Team page</span></div>
+      <div class="body">
+        <label for="pw">Password</label>
+        <input id="pw" type="password" autocomplete="current-password" placeholder="Password" />
+        <div class="btns"><button id="go">Let me in</button></div>
+        <p class="sub">Scores from our Tri City matches, live as they're played.</p>
+        <div class="say" id="gatesay"></div>
+      </div>
+    </div>
+  </main>
+
+  <main class="wrap hide" id="app">
+    <div class="eyebrow">Tri City</div>
+    <h1>Three Dads and a Mitch</h1>
+    <p class="lede">Every game as it goes in &mdash; the spot, the round results and where the match stands.</p>
+
+    <div class="tabs" id="tabs"></div>
+    <div id="view"></div>
+
+    <!-- ── scoring lives down here, out of a watcher's way ────── -->
+    <details class="admin" id="admin">
+      <summary>Scoring <span class="caret" aria-hidden="true">&#9656;</span></summary>
+
+      <div class="card" id="setup">
+        <div class="card-hd"><span class="t">Start a match</span><span class="m" id="spotpeek"></span></div>
+        <div class="body">
+          <div class="row">
+            <div>
+              <label for="opp">Who are we playing</label>
+              <select id="opp"></select>
+            </div>
+            <div>
+              <label for="where">Home or away</label>
+              <select id="where">
+                <option value="home">Home</option>
+                <option value="away">Away</option>
+              </select>
+            </div>
+            <div>
+              <label for="mdate">Date</label>
+              <input id="mdate" type="date" />
+            </div>
+          </div>
+          <div class="btns"><button id="start">Start the match</button></div>
+          <div class="say" id="setupsay"></div>
+        </div>
+      </div>
+
+      <div class="card hide" id="enter">
+        <div class="card-hd"><span class="t">Enter a game</span><span class="m" id="whichgame"></span></div>
+        <div class="body">
+          <div class="row">
+            <div>
+              <label for="gsel">Game</label>
+              <select id="gsel"></select>
+            </div>
+            <div>
+              <label for="pus">Our player</label>
+              <select id="pus"></select>
+            </div>
+            <div>
+              <label for="pthem">Their player</label>
+              <select id="pthem"></select>
+            </div>
+          </div>
+          <div class="row" style="margin-top:12px">
+            <div>
+              <label>Who won</label>
+              <div class="seg" id="winseg">
+                <button type="button" data-w="us">Us</button>
+                <button type="button" data-w="them">Them</button>
+              </div>
+            </div>
+            <div>
+              <label for="lb">Loser's balls</label>
+              <select id="lb"></select>
+            </div>
+            <div>
+              <label for="flag">Note <span style="color:var(--edge-in)">&mdash; optional</span></label>
+              <select id="flag">
+                <option value="">None</option>
+                <option value="TR">TR</option>
+                <option value="ERO">ERO</option>
+              </select>
+            </div>
+          </div>
+          <p class="sub">The winner is down for 10 however they won it.</p>
+          <div class="btns">
+            <button id="save" class="good">Save the game</button>
+            <button id="clear">Clear this game</button>
+          </div>
+          <div class="say" id="entersay"></div>
+        </div>
+      </div>
+
+      <div class="card hide" id="finish">
+        <div class="card-hd"><span class="t">Finish up</span></div>
+        <div class="body">
+          <p class="sub" style="margin-top:0">The match goes to whoever has the most balls with the spot in. Once it's in the book it shows up as a tab at the top.</p>
+          <div class="btns">
+            <button id="commit" class="good">Commit the match</button>
+            <button id="undo">Undo last change</button>
+            <button id="discard" class="danger">Throw it away</button>
+          </div>
+          <div class="say" id="finishsay"></div>
+        </div>
+      </div>
+    </details>
+
+    <p class="foot">
+      <a href="tricity.html">Tri City signup</a> &nbsp;&middot;&nbsp;
+      <a href="tricity-roster.html">Rosters</a> &nbsp;&middot;&nbsp;
+      <span id="stamp"></span>
+    </p>
+  </main>
+
+  <script src="tricity.js?v=1.05"></script>
+  <script>
+  /* ═══════════════════════════════════════════════════════════════
+     Three Dads and a Mitch — Tri City match tracker.
+
+     One password gets you in, whether you're scoring or watching, and
+     it's kept so nobody types it twice a night. The board refreshes on
+     its own while the tab is open, so a phone on the couch keeps up
+     with the one at the table.
+
+     threedads.html v1.00
+     ═══════════════════════════════════════════════════════════════ */
+
+  const US = 'Three Dads and a Mitch';
+  const EVENT = 'kemmerer';
+  const KEY = 'kpl.threedads.pw';
+
+  let PASS = '';
+  try { PASS = sessionStorage.getItem(KEY) || localStorage.getItem(KEY) || ''; } catch (e) {}
+
+  let D = null;        /* what the server last told us */
+  let TEAMS = [];      /* the Tri City signups */
+  let TAB = 'live';
+  let WIN = null;      /* who won the game being entered */
+  let timer = null;
+
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g,
+    c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const key = s => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+
+  function say(box, msg, bad) {
+    if (!msg) { box.className = 'say'; box.textContent = ''; return; }
+    box.className = 'say ' + (bad ? 'bad' : 'ok');
+    box.textContent = msg;
+  }
+
+  async function api(body) {
+    try {
+      const r = await fetch('/api/threedads', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-League-Pass': PASS },
+        body: JSON.stringify(body),
+      });
+      const d = await r.json();
+      if (d.ok) { D = d; draw(); }
+      return d;
+    } catch (e) { return { ok: false, error: 'Couldn’t reach the server.' }; }
+  }
+
+  async function pull() {
+    try {
+      const r = await fetch('/api/threedads', { headers: { 'X-League-Pass': PASS } });
+      const d = await r.json();
+      if (d.ok) { D = d; draw(); }
+      return d;
+    } catch (e) { return { ok: false, error: 'Couldn’t reach the server.' }; }
+  }
+
+  const fmtDate = iso => {
+    const p = String(iso || '').slice(0, 10).split('-').map(Number);
+    if (p.length < 3 || !p[0]) return '';
+    return new Date(p[0], p[1] - 1, p[2]).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  };
+
+  /* ── the tabs: whatever is on now, then the book ──────────────── */
+  function drawTabs() {
+    const t = [];
+    if (D.live) {
+      t.push(`<button class="tab live ${TAB === 'live' ? 'on' : ''}" data-tab="live"><span class="dot"></span>Live</button>`);
+    }
+    (D.history || []).forEach(m => {
+      const w = m.result === 'us' ? 'w' : m.result === 'them' ? 'l' : '';
+      t.push(`<button class="tab ${TAB === m.id ? 'on' : ''}" data-tab="${esc(m.id)}">${esc(fmtDate(m.date))}
+        <span class="${w}">${m.finalUs}&ndash;${m.finalThem}</span></button>`);
+    });
+    $('tabs').innerHTML = t.join('');
+    $('tabs').querySelectorAll('.tab').forEach(b =>
+      b.addEventListener('click', () => { TAB = b.dataset.tab; draw(); }));
+  }
+
+  /* ── one match, scoreboard and all ───────────────────────────── */
+  function matchView(m, live) {
+    const t = m.tally;
+    const usLead = t.us > t.them, themLead = t.them > t.us;
+    const spot = m.spotPerRound
+      ? `<b>${esc(m.spotTo === 'us' ? US : m.opponent)}</b> ${m.spotTo === 'us' ? 'get' : 'gets'}
+         <b>${m.spotPerRound} ball${m.spotPerRound === 1 ? '' : 's'} a round</b>,
+         ${m.spotPerMatch} for the match &mdash; ${m.ourRating} against ${m.oppRating}.`
+      : `Level on ratings &mdash; ${m.ourRating} apiece, no spot.`;
+
+    const board = `
+      <div class="card">
+        <div class="card-hd">
+          <span class="t">${live ? 'Live now' : esc(fmtDate(m.date))}</span>
+          <span class="m">${m.home ? 'Home' : 'Away'} &middot; ${t.played} of 12 played</span>
+        </div>
+        <div class="board">
+          <div class="vs">
+            <div class="side ${usLead ? 'lead' : themLead ? 'trail' : ''}">
+              <div class="nm us">${esc(US)}</div>
+              <div class="sc">${t.us}</div>
+              <div class="rt">${m.ourRating}</div>
+            </div>
+            <div class="dash">&ndash;</div>
+            <div class="side ${themLead ? 'lead' : usLead ? 'trail' : ''}">
+              <div class="nm">${esc(m.opponent)}</div>
+              <div class="sc">${t.them}</div>
+              <div class="rt">${m.oppRating}</div>
+            </div>
+          </div>
+          <div class="spotline">${spot}</div>
+          <div class="statusline">${
+            !live ? (m.result === 'us' ? 'Won' : m.result === 'them' ? 'Lost' : 'Tied')
+                    + ` ${m.finalUs}–${m.finalThem}` + (m.partial ? ' (part played)' : '')
+            : t.complete ? 'All 12 in — ready to commit'
+            : t.leader === 'tie' ? 'All square' : (t.leader === 'us' ? 'We’re up' : 'We’re down')
+              + ' by ' + Math.abs(t.us - t.them)
+          }</div>
+        </div>
+      </div>`;
+
+    const rounds = t.rounds.map(r => {
+      const games = [];
+      for (let s = 1; s <= 4; s++) {
+        const g = (m.games || []).find(x => x.round === r.round && x.slot === s);
+        if (!g || !g.winner) {
+          games.push(`<div class="g pending">
+            <span class="no">${s}</span>
+            <span class="p">${g ? esc(g.us) : '&mdash;'}</span>
+            <span class="sc">&middot;</span>
+            <span class="p them">${g ? esc(g.them) : '&mdash;'}</span>
+          </div>`);
+          continue;
+        }
+        const ourBalls  = g.winner === 'us' ? 10 : g.loserBalls;
+        const theirBalls = g.winner === 'them' ? 10 : g.loserBalls;
+        games.push(`<div class="g">
+          <span class="no">${s}</span>
+          <span class="p ${g.winner === 'us' ? 'win' : ''}">${esc(g.us)}</span>
+          <span class="sc">${ourBalls}&ndash;${theirBalls}${g.flag ? `<span class="flag">${esc(g.flag)}</span>` : ''}</span>
+          <span class="p them ${g.winner === 'them' ? 'win' : ''}">${esc(g.them)}</span>
+        </div>`);
+      }
+      const res = !r.done ? `${r.played}/4`
+        : `${r.us}–${r.them}` + (r.spotUs || r.spotThem ? ` (${r.rawUs}–${r.rawThem} +${r.spotUs || r.spotThem})` : '');
+      const cls = !r.done ? '' : r.won === 'us' ? 'w' : r.won === 'them' ? 'l' : '';
+      /* The match total sits under every round, so wherever you are on
+         the page you can see where the whole thing stands. */
+      const through = t.rounds.slice(0, r.round).reduce((a, x) => ({ us: a.us + x.us, them: a.them + x.them }), { us: 0, them: 0 });
+      return `<div class="round">
+        <div class="round-hd"><span class="r">Round ${r.round}</span><span class="res ${cls}">${res}</span></div>
+        ${games.join('')}
+        <div class="runline"><span>Match after round ${r.round}</span><b>${through.us}&ndash;${through.them}</b></div>
+      </div>`;
+    }).join('');
+
+    return board + `<div class="card">${rounds}</div>`;
+  }
+
+  function draw() {
+    if (!D) return;
+    drawTabs();
+    if (TAB !== 'live' && !(D.history || []).some(m => m.id === TAB)) TAB = 'live';
+
+    const show = TAB === 'live' ? D.live : (D.history || []).find(m => m.id === TAB);
+    $('view').innerHTML = show
+      ? matchView(show, TAB === 'live')
+      : `<div class="card"><div class="quiet">No match on right now.${
+          (D.history || []).length ? ' Pick a date above to look back at one.' : ''}</div></div>`;
+
+    $('stamp').textContent = D.updatedAt
+      ? 'Updated ' + new Date(D.updatedAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+      : '';
+
+    /* The scoring end only offers what makes sense right now. */
+    $('setup').classList.toggle('hide', !!D.live);
+    $('enter').classList.toggle('hide', !D.live);
+    $('finish').classList.toggle('hide', !D.live);
+    if (D.live) fillEntry();
+    $('undo').disabled = !D.undoDepth;
+  }
+
+  /* ── the scoring end ─────────────────────────────────────────── */
+  function teamByName(name) {
+    return TEAMS.find(t => key(t.team) === key(name));
+  }
+
+  function fillTeams() {
+    const mine = teamByName(US);
+    const others = TEAMS.filter(t => key(t.team) !== key(US))
+                        .sort((a, b) => a.team.localeCompare(b.team));
+    $('opp').innerHTML = '<option value="">Pick a team</option>'
+      + others.map(t => `<option value="${esc(t.id)}">${esc(t.team)}</option>`).join('');
+    $('spotpeek').textContent = mine
+      ? `We play at ${tcRounded(tcTeamRating(mine.players))}`
+      : 'Our roster isn’t in the signups yet';
+    $('start').disabled = !mine;
+  }
+
+  /* Our four first, then theirs — we're always the left-hand name. */
+  function fillEntry() {
+    const m = D.live;
+    const opts = list => '<option value="">Player</option>'
+      + list.map(p => `<option value="${esc(p.name)}">${esc(p.name)}${p.rating ? ' · ' + p.rating : ''}</option>`).join('');
+    const keepUs = $('pus').value, keepThem = $('pthem').value;
+    $('pus').innerHTML = opts(m.ourPlayers || []);
+    $('pthem').innerHTML = opts(m.oppPlayers || []);
+    if (keepUs) $('pus').value = keepUs;
+    if (keepThem) $('pthem').value = keepThem;
+
+    /* Walk the sheet in order, landing on the first one not yet in. */
+    const made = new Set((m.games || []).filter(g => g.winner).map(g => g.round + '-' + g.slot));
+    const cells = [];
+    for (let r = 1; r <= 3; r++) for (let s = 1; s <= 4; s++) {
+      cells.push({ r, s, done: made.has(r + '-' + s) });
+    }
+    const next = cells.find(c => !c.done) || cells[cells.length - 1];
+    const held = $('gsel').value;
+    $('gsel').innerHTML = cells.map(c =>
+      `<option value="${c.r}-${c.s}">Round ${c.r} · game ${c.s}${c.done ? ' ✓' : ''}</option>`).join('');
+    $('gsel').value = held && cells.some(c => `${c.r}-${c.s}` === held) ? held : `${next.r}-${next.s}`;
+    syncGame();
+
+    $('whichgame').textContent = `${made.size} of 12 in`;
+    $('commit').disabled = made.size < 12;
+  }
+
+  /* Picking a game that's already in loads it, so a fix is one tap. */
+  function syncGame() {
+    const [r, s] = $('gsel').value.split('-').map(Number);
+    const g = (D.live.games || []).find(x => x.round === r && x.slot === s);
+    if (g && g.winner) {
+      $('pus').value = g.us; $('pthem').value = g.them;
+      $('lb').value = String(g.loserBalls);
+      $('flag').value = g.flag || '';
+      setWin(g.winner);
+    } else {
+      setWin(null);
+      $('lb').value = '';
+      $('flag').value = '';
+    }
+  }
+
+  function setWin(w) {
+    WIN = w;
+    $('winseg').querySelectorAll('button').forEach(b =>
+      b.classList.toggle('on', b.dataset.w === w));
+  }
+
+  $('lb').innerHTML = '<option value="">Balls</option>'
+    + Array.from({ length: 10 }, (_, i) => `<option value="${i}">${i}</option>`).join('');
+
+  $('gsel').addEventListener('change', syncGame);
+  $('winseg').querySelectorAll('button').forEach(b =>
+    b.addEventListener('click', () => setWin(b.dataset.w)));
+
+  $('start').addEventListener('click', async () => {
+    const id = $('opp').value;
+    const them = TEAMS.find(t => t.id === id);
+    const mine = teamByName(US);
+    if (!them) return say($('setupsay'), 'Pick who we’re playing.', true);
+    if (!mine) return say($('setupsay'), 'Our roster isn’t in the Tri City signups yet.', true);
+    const d = await api({
+      action: 'start', opponent: them.team, oppId: them.id, event: EVENT,
+      home: $('where').value === 'home', date: $('mdate').value,
+      ourPlayers: mine.players, oppPlayers: them.players,
+    });
+    say($('setupsay'), d.ok ? d.said : d.error, !d.ok);
+  });
+
+  $('save').addEventListener('click', async () => {
+    const [round, slot] = $('gsel').value.split('-').map(Number);
+    if (!WIN) return say($('entersay'), 'Who won it?', true);
+    if (!$('pus').value || !$('pthem').value) return say($('entersay'), 'Both players, please.', true);
+    if ($('lb').value === '') return say($('entersay'), 'How many did the loser have?', true);
+    const d = await api({
+      action: 'game', round, slot,
+      us: $('pus').value, them: $('pthem').value,
+      winner: WIN, loserBalls: $('lb').value, flag: $('flag').value,
+    });
+    say($('entersay'), d.ok ? d.said : d.error, !d.ok);
+  });
+
+  $('clear').addEventListener('click', async () => {
+    const [round, slot] = $('gsel').value.split('-').map(Number);
+    const d = await api({ action: 'clear', round, slot });
+    say($('entersay'), d.ok ? d.said : d.error, !d.ok);
+  });
+
+  $('commit').addEventListener('click', async () => {
+    if (!confirm('Put this match in the book?')) return;
+    const d = await api({ action: 'commit' });
+    say($('finishsay'), d.ok ? d.said : d.error, !d.ok);
+  });
+
+  $('discard').addEventListener('click', async () => {
+    if (!confirm('Throw this match away? Everything entered goes with it.')) return;
+    const d = await api({ action: 'discard' });
+    say($('finishsay'), d.ok ? d.said : d.error, !d.ok);
+  });
+
+  $('undo').addEventListener('click', async () => {
+    const d = await api({ action: 'undo' });
+    say($('finishsay'), d.ok ? d.said : d.error, !d.ok);
+  });
+
+  /* ── in ──────────────────────────────────────────────────────── */
+  async function opened() {
+    $('gate').classList.add('hide');
+    $('app').classList.remove('hide');
+    $('mdate').value = new Date().toLocaleDateString('en-CA');
+    /* The signups give us both rosters and their ratings. */
+    try {
+      const d = await tcGet(EVENT);
+      TEAMS = d.teams || [];
+      fillTeams();
+    } catch (e) {
+      $('spotpeek').textContent = 'Couldn’t read the Tri City signups';
+      $('start').disabled = true;
+    }
+    /* Keep up while somebody's watching; stop when they're not. */
+    const beat = () => { if (!document.hidden) pull(); };
+    if (timer) clearInterval(timer);
+    timer = setInterval(beat, 12000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) pull(); });
+  }
+
+  $('go').addEventListener('click', async () => {
+    PASS = $('pw').value;
+    const d = await pull();
+    if (!d.ok) { say($('gatesay'), d.error || 'No.', true); return; }
+    try { localStorage.setItem(KEY, PASS); } catch (e) {}
+    opened();
+  });
+  $('pw').addEventListener('keydown', e => { if (e.key === 'Enter') $('go').click(); });
+
+  if (PASS) {
+    pull().then(d => { if (d.ok) opened(); });
+  }
+  </script>
+</body>
+</html>
