@@ -17,7 +17,7 @@
    password): it waits in doc.pending until an officer approves it.
    Nothing a player submits touches the ladder on its own.
 
-   ladder v1.04
+   ladder v1.05
    ──────────────────────────────────────────────────────────────── */
 
 const DOC      = 'ladder:v1';
@@ -178,11 +178,9 @@ function ruleCheck(doc, winnerName, loserName) {
       return { ok: false, why: `${low.name} is #${low.rank} and ${high.name} is #${high.rank} — a challenge can only go up ${REACH} place${REACH === 1 ? '' : 's'}.` };
     }
     return low === w
-      /* The loser slides down one; they don't trade places, or the
-         player passed over would be left behind. */
       ? { ok: true, effect: 'swap',
-          detail: `${w.name} takes #${high.rank}, ${l.name} drops to #${high.rank + 1}`
-            + (gap > 1 ? ', and the player in between slides down one.' : '.') }
+          detail: `${w.name} and ${l.name} trade places \u2014 #${high.rank} and #${low.rank}`
+            + (gap > 1 ? ', with #' + (high.rank + 1) + ' staying put.' : '.') }
       : { ok: true, effect: 'hold', detail: `${w.name} holds #${w.rank}.` };
   }
 
@@ -227,13 +225,12 @@ function applyMatch(doc, m) {
   const effect = check.ok ? check.effect : (w && l ? (w.rank > l.rank ? 'swap' : 'hold') : (w ? 'hold' : 'enter'));
 
   if (effect === 'swap' && w && l) {
-    /* The winner takes the loser's place and everyone in between slides
-       down one. Over a single place that is the same as trading, but
-       across two it must not leave the player in the middle behind. */
+    /* The two of them trade places and nobody else is touched. Over
+       two places that means the player in the middle is left where
+       they are — they didn't play, so they don't move. */
     rec.from = w.rank; rec.to = l.rank;
-    const to = doc.players.indexOf(l);
-    doc.players.splice(doc.players.indexOf(w), 1);
-    doc.players.splice(to, 0, w);
+    const wi = doc.players.indexOf(w), li = doc.players.indexOf(l);
+    doc.players[wi] = l; doc.players[li] = w;
     renumber(doc);
   } else if (effect === 'enter' && l) {
     rec.from = null; rec.to = l.rank; rec.dropped = l.name;
