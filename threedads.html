@@ -358,8 +358,14 @@
      its own while the tab is open, so a phone on the couch keeps up
      with the one at the table.
 
-     threedads.html v1.00
+     Everything is inside a closure. tricity.js is a classic script
+     sharing the global scope with this one, and it already defines
+     helpers like esc() — declaring the same name out here throws at
+     parse time and silently kills the whole page.
+
+     threedads.html v1.01
      ═══════════════════════════════════════════════════════════════ */
+  (function () {
 
   const US = 'Three Dads and a Mitch';
   const EVENT = 'kemmerer';
@@ -688,6 +694,8 @@
   if (PASS) {
     pull().then(d => { if (d.ok) opened(); });
   }
+
+  })();
   </script>
 </body>
 </html>
