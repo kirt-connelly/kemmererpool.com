@@ -367,7 +367,8 @@ a:focus-visible, button:focus-visible {
         <span class="n">Jenkins Cup Tournament</span>
         <span class="w">Pinedale, WY</span>
         <span class="d">Jan 8&ndash;10, 2027</span>
-        <span class="s">Expected</span>
+        <span class="s set"><button type="button" onclick="openFlyer('images/jim-buston-2027.jpg','Jim Buston Memorial Shoot-Out 8-Ball Tournament flyer')">Flyer &nearr;</button><span class="sep">&middot;</span><a href="https://www.jenkinsmusic.net/" target="_blank" rel="noopener">Sign up &nearr;</a></span>
+        <span class="note">Jim Buston Memorial Shoot-Out &mdash; third leg of the Jenkins Cup, over <b>$2,500 added</b>. <b>Sign up by Jan 2</b>, $85 entry ($75 women's), $25 green fees. Check in 6&ndash;7 pm at the Corral Bar.</span>
       </div>
       <div class="ev tri" data-ends="2027-01-17">
         <span class="n">Red Short Memorial Tri City</span>
@@ -414,7 +415,7 @@ a:focus-visible, button:focus-visible {
       </div>
       <div class="panel-foot">
         <p>
-          Pinedale in January is likely, not firm. The state date is our own guess
+          The state date is our own guess
           &mdash; the last four years all landed in the third week of March. Tri City
           weekends are set; the rest of those details are still coming. For anything
           not listed, ask Jenkins.
@@ -474,7 +475,7 @@ a:focus-visible, button:focus-visible {
         <img src="images/bca-pool-league.png" alt="BCA Pool League" loading="lazy">
       </a>
     </div>
-    <div><a href="index.html">Kemmerer Pool League</a> &nbsp;&middot;&nbsp; tournaments v1.23</div>
+    <div><a href="index.html">Kemmerer Pool League</a> &nbsp;&middot;&nbsp; tournaments v1.24</div>
   </div>
 </footer>
 
@@ -524,6 +525,10 @@ a:focus-visible, button:focus-visible {
   /* A tournament that's been played doesn't need signing up for, and
      "Expected" or "Confirmed" stops meaning anything afterwards. */
   var retire = function (ev) {
+    /* The news line says what to do about an event, so it goes
+       with the sign-up link once the event has been played. */
+    var note = ev.querySelector('.note');
+    if (note) note.parentNode.removeChild(note);
     var s = ev.querySelector('.s');
     if (!s) return;
     s.classList.remove('set');
