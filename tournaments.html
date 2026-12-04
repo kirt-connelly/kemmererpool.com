@@ -289,6 +289,15 @@ a:focus-visible, button:focus-visible {
   .act { flex: 1; justify-content: center; padding: 10px 8px; font-size: 11px; letter-spacing: .08em; }
   .ev { padding: 13px 14px; gap: 2px 12px; }
   .ev .n { font-size: 16px; }
+  /* Two or three links in the right-hand column leave the name a
+     column one word wide. On a phone they take a line of their own
+     under the town instead, and the name gets the full width. */
+  .ev .s.lnks {
+    grid-column: 1 / -1; grid-row: 3;
+    justify-content: flex-start; text-align: left;
+    margin-top: 8px; column-gap: 0;
+  }
+  .ev .s.lnks ~ .note { grid-row: 4; }
 }
 
 @media print {
@@ -355,7 +364,7 @@ a:focus-visible, button:focus-visible {
         <span class="n">Jenkins Cup Tournament</span>
         <span class="w">Rock Springs, WY</span>
         <span class="d">Nov 6&ndash;8, 2026</span>
-        <span class="s set"><button type="button" onclick="openFlyer('images/courtney-ellifritz-2026.jpg','Courtney Ellifritz Memorial 8-Ball Singles Tournament flyer')">Flyer &nearr;</button><span class="sep">&middot;</span><a href="https://www.jenkinsmusic.net/" target="_blank" rel="noopener">Sign up &nearr;</a></span>
+        <span class="s set lnks"><button type="button" onclick="openFlyer('images/courtney-ellifritz-2026.jpg','Courtney Ellifritz Memorial 8-Ball Singles Tournament flyer')">Flyer &nearr;</button><span class="sep">&middot;</span><a href="https://www.jenkinsmusic.net/" target="_blank" rel="noopener">Sign up &nearr;</a></span>
       </div>
       <div class="ev" data-ends="2026-12-06">
         <span class="n">Jenkins Cup Tournament</span>
@@ -367,14 +376,14 @@ a:focus-visible, button:focus-visible {
         <span class="n">Jenkins Cup Tournament</span>
         <span class="w">Pinedale, WY</span>
         <span class="d">Jan 8&ndash;10, 2027</span>
-        <span class="s set"><button type="button" onclick="openFlyer('images/jim-buston-2027.jpg','Jim Buston Memorial Shoot-Out 8-Ball Tournament flyer')">Flyer &nearr;</button><span class="sep">&middot;</span><a href="https://www.jenkinsmusic.net/" target="_blank" rel="noopener">Sign up &nearr;</a></span>
+        <span class="s set lnks"><button type="button" onclick="openFlyer('images/jim-buston-2027.jpg','Jim Buston Memorial Shoot-Out 8-Ball Tournament flyer')">Flyer &nearr;</button><span class="sep">&middot;</span><a href="https://www.jenkinsmusic.net/" target="_blank" rel="noopener">Sign up &nearr;</a></span>
         <span class="note">Jim Buston Memorial Shoot-Out &mdash; third leg of the Jenkins Cup, over <b>$2,500 added</b>. <b>Sign up by Jan 2</b>, $85 entry ($75 women's), $25 green fees. Check in 6&ndash;7 pm at the Corral Bar.</span>
       </div>
       <div class="ev tri" data-ends="2027-01-17">
         <span class="n">Red Short Memorial Tri City</span>
         <span class="w">Kemmerer, WY</span>
         <span class="d">Jan 16&ndash;17, 2027</span>
-        <span class="s set">
+        <span class="s set lnks">
           <a href="tricity.html">Sign up &nearr;</a>
           <span class="sep">&middot;</span>
           <button type="button" onclick="openFlyer('images/red-short-memorial-2027.jpg','Red Short Memorial Tri City flyer')">Flyer &nearr;</button>
@@ -475,7 +484,7 @@ a:focus-visible, button:focus-visible {
         <img src="images/bca-pool-league.png" alt="BCA Pool League" loading="lazy">
       </a>
     </div>
-    <div><a href="index.html">Kemmerer Pool League</a> &nbsp;&middot;&nbsp; tournaments v1.24</div>
+    <div><a href="index.html">Kemmerer Pool League</a> &nbsp;&middot;&nbsp; tournaments v1.25</div>
   </div>
 </footer>
 
