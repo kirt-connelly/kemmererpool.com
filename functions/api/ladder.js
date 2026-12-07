@@ -17,7 +17,7 @@
    password): it waits in doc.pending until an officer approves it.
    Nothing a player submits touches the ladder on its own.
 
-   ladder v1.05
+   ladder v1.06
    ──────────────────────────────────────────────────────────────── */
 
 const DOC      = 'ladder:v1';
@@ -81,7 +81,17 @@ const parseScore = v => {
   return Number.isFinite(n) ? Math.max(0, Math.min(RACE_TO - 1, n)) : null;
 };
 const key   = s => clean(s).toLowerCase().replace(/[^a-z0-9]/g, '');
-const today = () => new Date().toISOString().slice(0, 10);
+/* Kemmerer keeps Mountain time; the worker keeps UTC. From 5 pm
+   here on, UTC has already turned the page, so a match reported on
+   a Sunday evening came back stamped Monday. Every day this file
+   works with \u2014 the one it stamps, the one it checks a match date
+   against, the one that closes the month \u2014 is the league's own day. */
+const LEAGUE_TZ = 'America/Denver';
+const dayFmt = new Intl.DateTimeFormat('en-CA', {
+  timeZone: LEAGUE_TZ, year: 'numeric', month: '2-digit', day: '2-digit',
+});
+const dayIn = at => dayFmt.format(at ? new Date(at) : new Date());
+const today = () => dayIn();
 
 function blank() {
   return {
@@ -286,6 +296,7 @@ async function submit(env, doc, body) {
     winner, loser, date,
     score: parseScore(body.score),
     at: new Date().toISOString(),
+    sentOn: today(),
     will: check.detail || '',
   }, ...(doc.pending || [])];
 
