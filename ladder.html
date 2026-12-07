@@ -163,14 +163,14 @@
 
     .hist { padding: 0; }
     .mrow {
-      display: grid; grid-template-columns: 74px 1fr auto; gap: 4px 12px;
-      align-items: center; padding: 11px 16px; border-bottom: 1px solid var(--edge);
+      display: grid; grid-template-columns: 74px 1fr; gap: 4px 12px;
+      align-items: baseline; padding: 11px 16px; border-bottom: 1px solid var(--edge);
     }
     .mrow:last-child { border-bottom: none; }
-    .mrow .d { font-family: 'Space Mono', monospace; font-size: 11px; color: var(--faint); }
+    .mrow .d { font-family: 'Space Mono', monospace; font-size: 13px; font-weight: 700; color: var(--brass); }
     .mrow .line { font-size: 15px; color: var(--dim); }
     .mrow .line b { color: var(--bone); font-weight: 600; }
-    .mrow .sc { font-family: 'Space Mono', monospace; font-size: 14px; font-weight: 700; color: var(--brass); white-space: nowrap; }
+    .mrow .sc { font-family: 'Space Mono', monospace; font-size: 13.5px; font-weight: 700; color: var(--brass); white-space: nowrap; }
     .mrow .mv { grid-column: 2 / -1; font-size: 12.5px; color: var(--faint); }
     .tag {
       font-family: 'Space Mono', monospace; font-size: 10px; font-weight: 700;
@@ -262,11 +262,8 @@
       /* The match gets a line of its own: the day and the score sit
          above it, what it did to the ladder sits under it. Sharing a
          row with the score left the two names wrapping mid-sentence. */
-      .mrow { grid-template-columns: 1fr auto; gap: 3px 10px; align-items: baseline; }
-      .mrow .d    { grid-column: 1; grid-row: 1; }
-      .mrow .sc   { grid-column: 2; grid-row: 1; justify-self: end; }
-      .mrow .line { grid-column: 1 / -1; grid-row: 2; }
-      .mrow .mv   { grid-column: 1 / -1; grid-row: 3; text-align: left; }
+      .mrow { grid-template-columns: 1fr; gap: 3px; }
+      .mrow .d, .mrow .line, .mrow .mv { grid-column: 1; }
       .form .grid { grid-template-columns: 1fr; }
       .form .btns { gap: 8px; }
       .form button { width: 100%; padding: 13px 16px; }
@@ -392,7 +389,7 @@
           <img src="images/bca-pool-league.png" alt="BCA Pool League" loading="lazy">
         </a>
       </div>
-      <div><a href="index.html">Kemmerer Pool League</a> &nbsp;&middot;&nbsp; ladder v1.19</div>
+      <div><a href="index.html">Kemmerer Pool League</a> &nbsp;&middot;&nbsp; ladder v1.20</div>
     </div>
   </footer>
 
@@ -494,8 +491,7 @@
       document.getElementById('paidcard').hidden = false;
       paid.innerHTML = L.payouts.map(p => `<div class="mrow">
         <span class="d">${fmtDate(p.date)}</span>
-        <span class="line"><b>${esc(p.winner)}</b> took the envelope</span>
-        <span class="sc">$${p.amount}</span>
+        <span class="line"><b>${esc(p.winner)}</b> took the envelope <span class="sc">($${p.amount})</span></span>
         ${p.matches ? `<span class="mv">${p.matches} match${p.matches === 1 ? '' : 'es'}${
           p.monthEnd ? ', month ending ' + fmtDate(p.monthEnd)
             : p.weekStart ? ', week of ' + fmtDate(p.weekStart) : ''}.</span>` : ''}
@@ -524,9 +520,14 @@
     const shown = histAll ? all : all.slice(0, HIST_SHOWN);
     const rows = shown.map(m => {
       const moved = m.to && m.from !== m.to;
-      const line = m.forfeit
+      /* The score rides at the end of the sentence rather than in a
+         column of its own, so the two names keep the full width. */
+      const sc = m.forfeit ? ' <span class="tag">Forfeit</span>'
+        : m.score == null ? ''
+        : ` <span class="sc">(5–${m.score})</span>`;
+      const line = (m.forfeit
         ? `<b>${esc(m.winner)}</b> took #${m.to} &mdash; <b>${esc(m.loser)}</b> didn’t answer the challenge`
-        : `<b>${esc(m.winner)}</b> beat <b>${esc(m.loser)}</b>`;
+        : `<b>${esc(m.winner)}</b> beat <b>${esc(m.loser)}</b>`) + sc;
       const move = m.dropped
         ? `Takes #${m.to}. ${esc(m.dropped)} comes off the ladder.`
         : moved ? `Moves up to #${m.to}.`
@@ -534,9 +535,6 @@
       return `<div class="mrow">
         <span class="d">${fmtDate(m.date)}</span>
         <span class="line">${line}</span>
-        <span class="sc">${m.forfeit
-          ? '<span class="tag">Forfeit</span>'
-          : m.score == null ? '<span class="tag">Win</span>' : `5–${m.score}`}</span>
         ${move ? `<span class="mv">${move}</span>` : ''}
       </div>`;
     }).join('');
