@@ -416,10 +416,12 @@ h2.head {
 
 /* ═══ DATES ══════════════════════════════════════════════════ */
 .dates { border-top: 1px solid var(--edge-in); }
+/* Rows carry three or four lines each now, so they need room to
+   read as separate events rather than one running block. */
 .date-row {
   display: grid; grid-template-columns: 172px 1fr 180px 160px;
-  gap: 16px; align-items: baseline; padding: 15px 4px;
-  border-bottom: 1px solid var(--edge-in);
+  gap: 16px; align-items: baseline; padding: 21px 4px;
+  border-bottom: 1px solid var(--edge);
 }
 .date-row .d { font-family: 'Space Mono', monospace; font-size: 13px; color: var(--brass); white-space: nowrap; }
 .date-row .n { font-weight: 600; font-size: 17px; }
@@ -437,16 +439,10 @@ h2.head {
 }
 .date-row .s.set { color: #4fae86; }
 .date-row.soft .d { color: var(--dim); }
-/* Our own three weekends. Not shouted — just warmed up and edged so
-   they pick out of the Jenkins road trips at a glance. */
-.date-row.tri {
-  background: linear-gradient(90deg, rgba(212,161,60,.09), rgba(212,161,60,.02) 60%, transparent);
-  box-shadow: inset 2px 0 0 rgba(212,161,60,.5);
-  /* The bar hangs off to the left so the columns stay lined up with
-     every other row in the list. */
-  margin-left: -12px; padding-left: 16px;
-}
-.date-row.tri .n { color: var(--bone); }
+/* The Tri City weekends used to be warmed up and edged to pick them
+   out. With flyers, notes and sign-up links on most rows there is
+   plenty to read now, and the highlight only added noise. The class
+   stays on those rows as a hook if we ever want it back. */
 /* Once an event is set, the flyer and the signup replace the status
    word — they say the same thing and give you somewhere to go. So the
    links sit in the status column, not on a line of their own. */
@@ -751,8 +747,7 @@ a:focus-visible, button:focus-visible {
   .league { padding: 20px; }
   .foot-grid { grid-template-columns: 1fr; gap: 26px; }
   .facts { grid-template-columns: 1fr; gap: 14px; }
-  .date-row { grid-template-columns: 1fr auto; gap: 3px 14px; padding: 14px 4px; }
-  .date-row.tri { margin-left: -10px; padding-left: 14px; }
+  .date-row { grid-template-columns: 1fr auto; gap: 3px 14px; padding: 20px 4px; }
   .date-row .d { grid-column: 1; grid-row: 1; }
   .date-row .n { grid-column: 1; grid-row: 2; }
   .date-row .w { grid-column: 1; grid-row: 3; }
@@ -1288,7 +1283,7 @@ a:focus-visible, button:focus-visible {
       </div>
       <div class="colophon">
         <span>Kemmerer Pool League &middot; Jenkins Music &amp; Vending</span>
-        <span>v1.91</span>
+        <span>v1.92</span>
       </div>
 
     </div>

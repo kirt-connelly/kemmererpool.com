@@ -174,10 +174,12 @@ main { padding: 22px 0 70px; }
    Not a table. Each event is a row of its own: name and place on
    the left, date and status on the right. It folds onto two lines
    on a phone instead of scrolling sideways. ────────────────── */
+/* Rows carry three or four lines each now, so they need room to
+   read as separate events rather than one running block. */
 .ev {
   display: grid; grid-template-columns: 1fr auto; gap: 3px 18px;
-  align-items: baseline; padding: 14px 16px;
-  border-bottom: 1px solid rgba(244,239,228,.08);
+  align-items: baseline; padding: 19px 16px;
+  border-bottom: 1px solid rgba(244,239,228,.13);
 }
 .ev:last-child { border-bottom: none; }
 .ev:hover { background: rgba(244,239,228,.03); }
@@ -203,12 +205,10 @@ main { padding: 22px 0 70px; }
   border-left: 2px solid rgba(212,161,60,.45); padding-left: 11px;
 }
 .ev .note b { color: var(--bone); }
-/* Our own three weekends, warmed up a shade against the road trips. */
-.ev.tri {
-  background: linear-gradient(90deg, rgba(212,161,60,.09), rgba(212,161,60,.02) 60%, transparent);
-  box-shadow: inset 2px 0 0 rgba(212,161,60,.5);
-}
-.ev.tri:hover { background: linear-gradient(90deg, rgba(212,161,60,.14), rgba(212,161,60,.03) 60%, transparent); }
+/* The Tri City weekends used to be warmed up against the road trips.
+   With flyers, notes and sign-up links on most rows there is plenty
+   to read now, and the highlight only added noise. The class stays
+   on those rows as a hook if we ever want it back. */
 
 /* Flyers and detail links sit on the right, under the date. */
 .ev .s a, .ev .s button {
@@ -287,7 +287,7 @@ a:focus-visible, button:focus-visible {
   .mast-nav a { padding: 6px 8px; letter-spacing: .06em; font-size: 11px; }
   .rail-rule { gap: 26px; }
   .act { flex: 1; justify-content: center; padding: 10px 8px; font-size: 11px; letter-spacing: .08em; }
-  .ev { padding: 13px 14px; gap: 2px 12px; }
+  .ev { padding: 19px 14px; gap: 2px 12px; }
   .ev .n { font-size: 16px; }
   /* Two or three links in the right-hand column leave the name a
      column one word wide. On a phone they take a line of their own
@@ -484,7 +484,7 @@ a:focus-visible, button:focus-visible {
         <img src="images/bca-pool-league.png" alt="BCA Pool League" loading="lazy">
       </a>
     </div>
-    <div><a href="index.html">Kemmerer Pool League</a> &nbsp;&middot;&nbsp; tournaments v1.28</div>
+    <div><a href="index.html">Kemmerer Pool League</a> &nbsp;&middot;&nbsp; tournaments v1.29</div>
   </div>
 </footer>
 
