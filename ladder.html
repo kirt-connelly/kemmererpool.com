@@ -227,6 +227,13 @@
     .form .say.bad { display: block; background: rgba(192,85,63,.12); border: 1px solid rgba(192,85,63,.35); color: var(--loss); }
 
     .quiet { padding: 22px 16px; text-align: center; color: var(--faint); font-size: 14px; }
+    .showall {
+      display: block; width: 100%; padding: 13px 16px; border: none; cursor: pointer;
+      border-top: 1px solid var(--edge); background: rgba(0,0,0,.18);
+      font-family: 'Space Mono', monospace; font-size: 11.5px; font-weight: 700;
+      letter-spacing: .09em; text-transform: uppercase; color: var(--brass);
+    }
+    .showall:hover { background: rgba(0,0,0,.3); }
     .foot { margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--edge); color: var(--faint); font-size: 13px; }
 
     /* ── the site footer ── */
@@ -252,8 +259,14 @@
       h1 { font-size: 27px; }
       .wrap { padding-top: 18px; }
       td, th { padding: 9px 10px; }
-      .mrow { grid-template-columns: 1fr auto; }
-      .mrow .d { grid-column: 1 / -1; }
+      /* The match gets a line of its own: the day and the score sit
+         above it, what it did to the ladder sits under it. Sharing a
+         row with the score left the two names wrapping mid-sentence. */
+      .mrow { grid-template-columns: 1fr auto; gap: 3px 10px; align-items: baseline; }
+      .mrow .d    { grid-column: 1; grid-row: 1; }
+      .mrow .sc   { grid-column: 2; grid-row: 1; justify-self: end; }
+      .mrow .line { grid-column: 1 / -1; grid-row: 2; }
+      .mrow .mv   { grid-column: 1 / -1; grid-row: 3; text-align: left; }
       .form .grid { grid-template-columns: 1fr; }
       .form .btns { gap: 8px; }
       .form button { width: 100%; padding: 13px 16px; }
@@ -379,7 +392,7 @@
           <img src="images/bca-pool-league.png" alt="BCA Pool League" loading="lazy">
         </a>
       </div>
-      <div><a href="index.html">Kemmerer Pool League</a> &nbsp;&middot;&nbsp; ladder v1.17</div>
+      <div><a href="index.html">Kemmerer Pool League</a> &nbsp;&middot;&nbsp; ladder v1.19</div>
     </div>
   </footer>
 
@@ -474,10 +487,42 @@
     document.getElementById('waiting').textContent =
       L.waiting ? `${L.waiting} waiting on an officer` : '';
 
+    drawHistory();
+
+    const paid = document.getElementById('paid');
+    if (L.payouts && L.payouts.length) {
+      document.getElementById('paidcard').hidden = false;
+      paid.innerHTML = L.payouts.map(p => `<div class="mrow">
+        <span class="d">${fmtDate(p.date)}</span>
+        <span class="line"><b>${esc(p.winner)}</b> took the envelope</span>
+        <span class="sc">$${p.amount}</span>
+        ${p.matches ? `<span class="mv">${p.matches} match${p.matches === 1 ? '' : 'es'}${
+          p.monthEnd ? ', month ending ' + fmtDate(p.monthEnd)
+            : p.weekStart ? ', week of ' + fmtDate(p.weekStart) : ''}.</span>` : ''}
+      </div>`).join('');
+    }
+  }
+
+  /* The season's history runs long, so only the newest 15 are drawn
+     until someone asks for the rest. */
+  const HIST_SHOWN = 15;
+  let histAll = false;
+
+  function drawHistory() {
+    /* LADDER, not L: L is local to the render pass, and the Show all
+       button redraws from a click long after that pass is over. */
+    const all = (LADDER && LADDER.matches) || [];
     const hist = document.getElementById('hist');
     document.getElementById('histmeta').textContent =
-      L.matches.length ? `${L.matches.length} recorded` : '';
-    hist.innerHTML = L.matches.length ? L.matches.map(m => {
+      all.length ? `${all.length} recorded` : '';
+
+    if (!all.length) {
+      hist.innerHTML = '<div class="quiet">No matches yet. First challenge gets the ball rolling.</div>';
+      return;
+    }
+
+    const shown = histAll ? all : all.slice(0, HIST_SHOWN);
+    const rows = shown.map(m => {
       const moved = m.to && m.from !== m.to;
       const line = m.forfeit
         ? `<b>${esc(m.winner)}</b> took #${m.to} &mdash; <b>${esc(m.loser)}</b> didn’t answer the challenge`
@@ -494,20 +539,17 @@
           : m.score == null ? '<span class="tag">Win</span>' : `5–${m.score}`}</span>
         ${move ? `<span class="mv">${move}</span>` : ''}
       </div>`;
-    }).join('') : '<div class="quiet">No matches yet. First challenge gets the ball rolling.</div>';
+    }).join('');
 
-    const paid = document.getElementById('paid');
-    if (L.payouts && L.payouts.length) {
-      document.getElementById('paidcard').hidden = false;
-      paid.innerHTML = L.payouts.map(p => `<div class="mrow">
-        <span class="d">${fmtDate(p.date)}</span>
-        <span class="line"><b>${esc(p.winner)}</b> took the envelope</span>
-        <span class="sc">$${p.amount}</span>
-        ${p.matches ? `<span class="mv">${p.matches} match${p.matches === 1 ? '' : 'es'}${
-          p.monthEnd ? ', month ending ' + fmtDate(p.monthEnd)
-            : p.weekStart ? ', week of ' + fmtDate(p.weekStart) : ''}.</span>` : ''}
-      </div>`).join('');
-    }
+    const more = all.length > HIST_SHOWN
+      ? `<button type="button" class="showall" id="showall">${histAll
+          ? `Show the last ${HIST_SHOWN}`
+          : `Show all ${all.length} matches`}</button>`
+      : '';
+    hist.innerHTML = rows + more;
+
+    const btn = document.getElementById('showall');
+    if (btn) btn.onclick = () => { histAll = !histAll; drawHistory(); };
   }
 
   /* ── who can be picked ─────────────────────────────────────────
