@@ -379,7 +379,7 @@
           <img src="images/bca-pool-league.png" alt="BCA Pool League" loading="lazy">
         </a>
       </div>
-      <div><a href="index.html">Kemmerer Pool League</a> &nbsp;&middot;&nbsp; ladder v1.16</div>
+      <div><a href="index.html">Kemmerer Pool League</a> &nbsp;&middot;&nbsp; ladder v1.17</div>
     </div>
   </footer>
 
@@ -391,8 +391,18 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c =>
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+  /* The league's day. The API stamps in UTC, which has already
+     turned over by 5 pm here, and a player checking the ladder from
+     out of state is on a clock of their own. */
+  const LEAGUE_TZ = 'America/Denver';
+  const dayFmt = new Intl.DateTimeFormat('en-CA', {
+    timeZone: LEAGUE_TZ, year: 'numeric', month: '2-digit', day: '2-digit',
+  });
+  const leagueDay = at => dayFmt.format(at ? new Date(at) : new Date());
+
   const fmtDate = iso => {
     if (!iso) return '';
+    if (String(iso).includes('T')) iso = leagueDay(iso);
     const p = String(iso).slice(0, 10).split('-').map(Number);
     if (p.length < 3 || !p[0]) return esc(iso);
     return new Date(p[0], p[1] - 1, p[2])
@@ -628,7 +638,7 @@
     });
     $(id + '-other').addEventListener('keydown', e => { if (e.key === 'Enter') send(); });
   });
-  $('f-date').value = new Date().toLocaleDateString('en-CA');
+  $('f-date').value = leagueDay();
   $('f-date').max = $('f-date').value;
   loadLeague().catch(() => { /* the ladder names are enough to get by */ });
 

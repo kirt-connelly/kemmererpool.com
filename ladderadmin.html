@@ -266,7 +266,7 @@
         <a href="ladder.html">The public page</a> &nbsp;&middot;&nbsp;
         <a href="officers.html">Officers</a> &nbsp;&middot;&nbsp;
         <a href="league.html?lg=8ball&view=players">Players report</a>
-        &nbsp;&middot;&nbsp; ladder admin v1.11
+        &nbsp;&middot;&nbsp; ladder admin v1.12
       </p>
     </div>
   </main>
@@ -292,7 +292,16 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c =>
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const key = s => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-  const today = () => new Date().toLocaleDateString('en-CA');
+  /* The league's day, not the worker's and not the officer's. The
+     API stamps submissions in UTC, which is already tomorrow after
+     5 pm here, and an officer reading this on the road is on some
+     other clock again. */
+  const LEAGUE_TZ = 'America/Denver';
+  const dayFmt = new Intl.DateTimeFormat('en-CA', {
+    timeZone: LEAGUE_TZ, year: 'numeric', month: '2-digit', day: '2-digit',
+  });
+  const leagueDay = at => dayFmt.format(at ? new Date(at) : new Date());
+  const today = () => leagueDay();
 
   function say(el, msg, bad) {
     el.className = 'say ' + (bad ? 'bad' : 'ok');
@@ -440,7 +449,7 @@
       return `<div class="pend">
         <div class="line"><b>${esc(p.winner)}</b> beat <b>${esc(p.loser)}</b></div>
         <div class="meta">${esc(fmt(p.date))} · ${esc(scoreText(p.score))}${
-          p.at ? ' · sent ' + esc(fmt(p.at.slice(0, 10))) : ''}</div>
+          p.at ? ' · sent ' + esc(fmt(p.sentOn || p.at)) : ''}</div>
         <div class="will${o.ok ? '' : ' no'}">${o.html || ''}</div>
         <div class="acts">
           <select data-sc="${esc(p.id)}">${opts}</select>
@@ -468,6 +477,7 @@
   }
 
   const fmt = iso => {
+    if (String(iso || '').includes('T')) iso = leagueDay(iso);
     const p = String(iso || '').slice(0, 10).split('-').map(Number);
     if (p.length < 3 || !p[0]) return String(iso || '');
     return new Date(p[0], p[1] - 1, p[2]).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
