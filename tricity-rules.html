@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Kemmerer Tri City Rules — Kemmerer Pool League</title>
+<meta name="description" content="House rules for the Kemmerer leg of the Tri City series, run by the Kemmerer Pool League." />
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <meta name="theme-color" content="#ffffff" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Barlow:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════════════════════════
+   Kemmerer Tri City house rules. A plain white page, built to be
+   printed and taped to the wall by the tables, so the screen view
+   and the paper are the same thing. The only part that doesn't
+   print is the Print button itself.
+   ═══════════════════════════════════════════════════════════════ */
+:root {
+  --ink: #17120d; --ink-2: #5b5145; --rule: #d9d1c2; --brass-ink: #8a6418;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: #fff; color: var(--ink);
+  font-family: 'Barlow', system-ui, sans-serif; font-size: 17px; line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+.sheet { max-width: 8in; margin: 0 auto; padding: 34px 24px 56px; }
+
+/* ── Masthead ── */
+.ev {
+  font-family: 'Space Mono', monospace; font-size: 11.5px; font-weight: 700;
+  letter-spacing: .16em; text-transform: uppercase; color: var(--brass-ink);
+  text-align: center;
+}
+h1 {
+  font-family: 'Alfa Slab One', Georgia, serif; font-weight: 400; text-align: center;
+  font-size: 46px; line-height: 1.04; letter-spacing: -.01em; margin: 12px 0 10px;
+}
+.sub { text-align: center; color: var(--ink-2); font-size: 15px; }
+.bar-rule { height: 3px; background: var(--ink); margin: 20px 0 0; }
+
+/* ── The rules ──
+   Numbered so two players at a table can say "rule 7" and both be
+   looking at the same line. */
+ol.rules { list-style: none; counter-reset: r; margin-top: 4px; }
+ol.rules li {
+  counter-increment: r; position: relative;
+  padding: 15px 0 15px 44px; border-bottom: 1px solid var(--rule);
+}
+ol.rules li::before {
+  content: counter(r); position: absolute; left: 0; top: 15px;
+  width: 28px; text-align: right;
+  font-family: 'Space Mono', monospace; font-size: 15px; font-weight: 700;
+  color: var(--brass-ink);
+}
+ol.rules li b { font-weight: 700; }
+
+/* The closing note. Not numbered, because it isn't a rule about how
+   the balls are played — it's the one that outranks all of them. */
+.note {
+  margin-top: 24px; padding: 16px 18px;
+  border: 1.5px solid var(--ink); border-radius: 4px;
+}
+.note .h {
+  font-family: 'Space Mono', monospace; font-size: 11.5px; font-weight: 700;
+  letter-spacing: .16em; text-transform: uppercase; color: var(--brass-ink);
+  margin-bottom: 7px;
+}
+
+.foot {
+  margin-top: 26px; text-align: center; font-size: 13px; color: var(--ink-2);
+}
+.foot a { color: var(--ink-2); }
+
+/* ── Print button, screen only ── */
+.print-wrap { max-width: 8in; margin: 0 auto; padding: 16px 24px 0; text-align: right; }
+.btn {
+  display: inline-flex; align-items: center; cursor: pointer;
+  font-family: 'Space Mono', monospace; font-size: 12px; font-weight: 700;
+  letter-spacing: .12em; text-transform: uppercase;
+  padding: 9px 14px; border-radius: 4px;
+  color: var(--brass-ink); background: #fff; border: 1px solid var(--rule);
+}
+.btn:hover { border-color: var(--brass-ink); }
+
+@media (max-width: 620px) {
+  .sheet { padding: 22px 18px 44px; }
+  h1 { font-size: 34px; }
+  body { font-size: 16px; }
+  ol.rules li { padding-left: 38px; }
+}
+
+@media print {
+  @page { size: letter; margin: .5in; }
+  .print-wrap { display: none !important; }
+  .sheet { max-width: none; padding: 0; }
+  body { font-size: 12.5pt; }
+  h1 { font-size: 34pt; }
+  /* Never split a rule across two pages. */
+  ol.rules li { break-inside: avoid; page-break-inside: avoid; padding: 11px 0 11px 42px; }
+  ol.rules li::before { top: 11px; }
+  .note { break-inside: avoid; page-break-inside: avoid; margin-top: 18px; padding: 12px 14px; }
+}
+</style>
+</head>
+<body>
+
+<div class="print-wrap"><button type="button" class="btn" onclick="window.print()">Print</button></div>
+
+<div class="sheet">
+
+  <div class="ev">Kemmerer Pool League &middot; Tri City</div>
+  <h1>Kemmerer Tri City Rules</h1>
+  <div class="sub">Red Short Memorial &middot; Kemmerer, Wyoming</div>
+  <div class="bar-rule"></div>
+
+  <ol class="rules">
+    <li>BCA rules apply.</li>
+
+    <li>All fouls or scratches are <b>ball in hand anywhere on the table</b>.</li>
+
+    <li>No golden 8 ball on the break. Breaker&rsquo;s choice to spot the 8 ball or
+      rerack &mdash; the breaker can spot it first, then decide what they want to do.</li>
+
+    <li>All shots, fouls, rulings, etc., are between the two opponents if a referee
+      is not used.</li>
+
+    <li>Opponents may choose a mutually agreed upon referee for questionable shots.</li>
+
+    <li>Referees should not be part of the match, and all decisions are final.</li>
+
+    <li>Videoing questionable shots is recommended. Any ties or simultaneous hits go
+      to the shooter.</li>
+
+    <li>No coaching, foul calling or assisting by any other players on either team,
+      nor anybody watching the match.</li>
+
+    <li>Married cue and object balls is not considered a push shot.</li>
+
+    <li>If the cue and object ball are less than a chalk width apart, the 45&deg;
+      rule must be used. If used, no foul on the shot.</li>
+  </ol>
+
+  <div class="note">
+    <div class="h">Sportsmanship</div>
+    <p>Have fun and keep it friendly. Unsportsmanlike conduct, yelling or
+      fighting will not be tolerated and is subject to disqualification by the
+      tournament committee.</p>
+  </div>
+
+  <p class="foot">
+    <a href="index.html">kemmererpool.com</a> &nbsp;&middot;&nbsp;
+    tricity rules v1.03
+  </p>
+
+</div>
+
+</body>
+</html>
