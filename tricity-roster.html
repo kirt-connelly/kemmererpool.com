@@ -137,7 +137,7 @@ table.ros { width: 100%; border-collapse: collapse; margin-top: 4px; }
 /* ═══════════════════════════════════════════════════════════════
    tricity-roster.html?e=kemmerer&t=<team id>   one team
    tricity-roster.html?e=kemmerer               every team, a page each
-   tricity-roster v1.05
+   tricity-roster v1.06
    ═══════════════════════════════════════════════════════════════ */
 
 const E = tcEventKey();
@@ -175,10 +175,27 @@ function sheet(t) {
 
   const hcUrl = tcUrl('tricity-match.html', { e: E, t: t.id });
 
-  /* Date, check-in and fee from the event, then the rules. Anything left
-     blank in TC_EVENTS simply doesn't print. */
-  const info = [EV.when, EV.checkin, EV.fee, EV.deadline ? 'Sign up deadline ' + EV.deadline : '']
-    .concat(EV.info && EV.info.length ? EV.info : TC_RULES.info)
+  /* The lines in order of what a captain needs at the table: how the
+     team number is worked out, then the spot, then the ceiling on it,
+     then the format, then who to tell when you win. The date is not
+     here — it is already in the header line above the team name.
+     Check-in and fee print only when the event sets them.
+
+     These replace TC_RULES.info, which nothing else reads. The numbers
+     still come from TC_RULES so they can't drift from the maths. */
+  const rules = [
+    `Team totals round to the nearest ${TC_RULES.roundTo}`,
+    `Handicap is 1 ball per ${TC_RULES.perBall} Fargo difference`,
+    `Handicap max of ${TC_RULES.maxPerRound} per round, ${TC_RULES.maxPerMatch} per match`,
+    /* Games = a round for each player, times the rounds. Reading it off
+       maxPerMatch would only be right while the ball cap happens to
+       equal 12 too. */
+    `${TC_RULES.countTop} man teams, ${TC_RULES.rounds * TC_RULES.countTop} game format`,
+    'BCA rules apply',
+    'Text wins to (307) 359-9593',
+  ];
+  const info = [EV.checkin, EV.fee, EV.deadline ? 'Sign up deadline ' + EV.deadline : '']
+    .concat(EV.info && EV.info.length ? EV.info : rules)
     .filter(Boolean);
 
   return `<section class="sheet">
@@ -211,7 +228,7 @@ function sheet(t) {
       </div>
     </div>
 
-    <div class="fine"><b>Handicap:</b> 1 ball per ${TC_RULES.perBall} Fargo &middot; max ${TC_RULES.maxPerRound} per round, ${TC_RULES.maxPerMatch} per match</div>
+    <div class="fine"><b>Handicap:</b> 1 ball per ${TC_RULES.perBall} Fargo difference &middot; max ${TC_RULES.maxPerRound} per round, ${TC_RULES.maxPerMatch} per match</div>
   </section>`;
 }
 
