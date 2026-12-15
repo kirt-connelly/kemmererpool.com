@@ -148,7 +148,15 @@ body{background:var(--night);color:var(--bone);font-family:'Barlow',system-ui,sa
 .res-wait{font-family:'Space Mono',monospace;font-size:11px;color:var(--dim);opacity:.5}
 @media (max-width:620px){
   .wk{grid-template-columns:84px 70px 1fr}
-  .res,.res-wait{grid-column:2 / -1;margin-top:6px;justify-self:start}
+  .res-wait{grid-column:2 / -1;margin-top:6px;justify-self:start}
+  /* The whole point of this row is the link at the end of it, so on a
+     phone it takes the full width and wraps. Held on one line in a
+     column 70px short of the card, Scoresheet ran off the screen
+     where nobody could reach it. */
+  .res{grid-column:1 / -1;margin-top:7px;justify-self:stretch;
+    flex-wrap:wrap;white-space:normal;row-gap:5px}
+  .res .rd{flex:1 1 auto}
+  .res .go{margin-left:auto}
 }
 .wk.next{background:rgba(212,161,60,.1);box-shadow:inset 3px 0 0 var(--brass)}
 .wk .flag{font-family:'Space Mono',monospace;font-size:10px;font-weight:700;letter-spacing:.14em;
@@ -259,7 +267,7 @@ body{background:var(--night);color:var(--bone);font-family:'Barlow',system-ui,sa
       </div>
       <div class="colophon">
         <span>Kemmerer Pool League &middot; Jenkins Music &amp; Vending</span>
-        <span>team-schedule v1.09</span>
+        <span>team-schedule v1.10</span>
       </div>
     </div>
   </footer>
