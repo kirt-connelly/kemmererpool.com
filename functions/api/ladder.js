@@ -17,7 +17,7 @@
    password): it waits in doc.pending until an officer approves it.
    Nothing a player submits touches the ladder on its own.
 
-   ladder v1.06
+   ladder v1.07
    ──────────────────────────────────────────────────────────────── */
 
 const DOC      = 'ladder:v1';
@@ -222,7 +222,11 @@ function applyMatch(doc, m) {
 
   const w = find(doc, m.winner), l = find(doc, m.loser);
   const rec = {
-    id: 'm' + Date.now().toString(36),
+    /* The clock alone is not enough: two matches recorded in the same
+       millisecond would share an id, and removing one would take the
+       other. Submissions already carry a random tail — matches do too
+       now. */
+    id: 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
     date: m.date || today(),
     winner: w ? w.name : clean(m.winner),
     loser:  l ? l.name : clean(m.loser),
@@ -502,6 +506,61 @@ export async function onRequestPost({ request, env }) {
       prev.undo = stack.slice(1);
       await write(env, prev, null);
       return json({ ok: true, said: 'Last change undone.', ladder: adminView(prev) });
+    }
+
+    /* Take a recorded match back off the books.
+
+       This exists for the double entry — the same match typed in
+       twice — so it puts the places back as well, but only while
+       they are plainly still the places this match set. If anything
+       has happened since, the match comes off the list and the order
+       is left alone; the officer is told which, so they can put it
+       right with Move rather than find out later. */
+    case 'unrecord': {
+      const id = String(body.id || '');
+      const i = (doc.matches || []).findIndex(m => m.id === id);
+      if (i < 0) return json({ ok: false, error: 'That match is not on the list any more.' }, 404);
+      const m = doc.matches[i];
+      const w = find(doc, m.winner), l = find(doc, m.loser);
+
+      /* Records and the envelope first, while both players are still
+         the objects sitting on the ladder. */
+      if (!m.forfeit) {
+        if (w) w.w = Math.max(0, (w.w || 0) - 1);
+        if (l) l.l = Math.max(0, (l.l || 0) - 1);
+        doc.potMatches = Math.max(0, (doc.potMatches || 0) - 1);
+      }
+
+      let order;
+      if (m.dropped) {
+        /* The winner came onto the ladder over somebody. Only safe to
+           reverse while the winner still sits where they came in and
+           the player they replaced is still off it. */
+        const back = find(doc, m.dropped);
+        if (w && !back && w.rank === m.to) {
+          doc.players[doc.players.indexOf(w)] =
+            { name: m.dropped, rank: m.to, since: m.date, w: 0, l: 0 };
+          renumber(doc);
+          order = `${m.dropped} is back at #${m.to} and ${m.winner} is off the ladder.`;
+        } else {
+          order = 'The ladder was left as it is — those places have moved since.';
+        }
+      } else if (m.from != null && m.to != null && m.from !== m.to) {
+        if (w && l && w.rank === m.to && l.rank === m.from) {
+          const wi = doc.players.indexOf(w), li = doc.players.indexOf(l);
+          doc.players[wi] = l; doc.players[li] = w;
+          renumber(doc);
+          order = `${m.winner} goes back to #${m.from} and ${m.loser} back to #${m.to}.`;
+        } else {
+          order = 'The ladder was left as it is — those places have moved since.';
+        }
+      } else {
+        order = 'Nobody moved on it, so the ladder is untouched.';
+      }
+
+      doc.matches.splice(i, 1);
+      said = `Match removed — ${m.winner} beat ${m.loser}. ${order}`;
+      break;
     }
 
     /* The note at the top of the public page. */

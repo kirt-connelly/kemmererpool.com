@@ -209,6 +209,15 @@
         </div>
       </div>
 
+      <!-- ── recorded matches ──────────────────────────────────── -->
+      <div class="card">
+        <div class="card-hd">
+          <span class="t">Recorded matches</span>
+          <span class="m" id="histcount"></span>
+        </div>
+        <div id="hist"></div>
+      </div>
+
       <!-- ── the envelope ──────────────────────────────────────── -->
       <div class="card">
         <div class="card-hd"><span class="t">Close out the month</span><span class="m" id="potline2"></span></div>
@@ -266,7 +275,7 @@
         <a href="ladder.html">The public page</a> &nbsp;&middot;&nbsp;
         <a href="officers.html">Officers</a> &nbsp;&middot;&nbsp;
         <a href="league.html?lg=8ball&view=players">Players report</a>
-        &nbsp;&middot;&nbsp; ladder admin v1.12
+        &nbsp;&middot;&nbsp; ladder admin v1.13
       </p>
     </div>
   </main>
@@ -375,6 +384,7 @@
     }));
     preview();
     drawQueue();
+    drawHistory();
     fillPickers();
   }
 
@@ -433,6 +443,58 @@
      the same rules as a match typed in above; decline drops it. */
   const SCORES = ['', '0', '1', '2', '3', '4'];
   const scoreText = v => v == null || v === '' ? 'no score given' : `5–${v}`;
+
+  /* Every match on the books, newest first, each with a way to take
+     it back off. Built for the double entry: the same match reported
+     twice, once by each player. */
+  const HIST_SHOWN = 15;
+  let histAll = false;
+
+  function drawHistory() {
+    const all = (L && L.matches) || [];
+    const box = $('hist');
+    $('histcount').textContent = all.length ? `${all.length} recorded` : '';
+
+    if (!all.length) {
+      box.innerHTML = '<div class="pend"><div class="line">Nothing recorded yet.</div></div>';
+      return;
+    }
+
+    const shown = histAll ? all : all.slice(0, HIST_SHOWN);
+    box.innerHTML = shown.map(m => {
+      const did = m.dropped
+        ? `Took #${m.to} — ${esc(m.dropped)} came off the ladder.`
+        : (m.from != null && m.to != null && m.from !== m.to)
+          ? `${esc(m.winner)} moved up to #${m.to}.`
+          : `No change — ${esc(m.winner)} held #${m.to == null ? '?' : m.to}.`;
+      return `<div class="pend">
+        <div class="line"><b>${esc(m.winner)}</b> beat <b>${esc(m.loser)}</b></div>
+        <div class="meta">${esc(fmt(m.date))} · ${esc(scoreText(m.score))}${
+          m.forfeit ? ' · forfeit' : ''}${m.forced ? ' · overridden' : ''}</div>
+        <div class="will">${did}</div>
+        <div class="acts"><button class="danger" data-rm="${esc(m.id)}">Remove</button></div>
+      </div>`;
+    }).join('') + (all.length > HIST_SHOWN
+      ? `<div class="pend"><div class="acts"><button class="quietbtn" id="histmore">${
+          histAll ? 'Show the last ' + HIST_SHOWN : 'Show all ' + all.length}</button></div></div>`
+      : '');
+
+    const more = $('histmore');
+    if (more) more.addEventListener('click', () => { histAll = !histAll; drawHistory(); });
+
+    box.querySelectorAll('[data-rm]').forEach(b => b.addEventListener('click', async () => {
+      const m = all.find(x => x.id === b.dataset.rm);
+      if (!m) return;
+      if (!confirm(
+        `Remove this match?\n\n${m.winner} beat ${m.loser} on ${fmt(m.date)}.\n\n` +
+        'It comes off the list and out of the envelope count. The places go ' +
+        'back too, as long as nothing has happened to them since.')) return;
+      b.disabled = true;
+      const d = await api({ action: 'unrecord', id: b.dataset.rm });
+      say($('say'), d.ok ? d.said : d.error, !d.ok);
+      if (!d.ok) b.disabled = false;
+    }));
+  }
 
   function drawQueue() {
     const q = (L && L.pending) || [];
