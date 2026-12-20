@@ -64,6 +64,7 @@ const DIVISIONS = [
   ['6ef83b70-765f-4c2c-baf6-b1a1010b3920', "Kemmerer 10 Ball"],
   ['530cf2f7-a43e-4e1b-8847-b0b501645187', "Kemmerer 8 Ball League 23/24"],
   ['1dc8b2aa-62eb-41a6-a8f6-b379014efe83', "Kemmerer 8 Ball League 25-26"],
+  ['6e366095-3e94-426d-ad45-b4ea0013fc17', "Kemmerer 8 Ball League 26-27"],
   ['d927b7ed-2289-4722-9d27-af3300cadc72', "Kemmerer BCA Pool League 22-23"],
   ['f3f4bfef-cbbf-4337-bf8d-b208018232cc', "Kemmerer Pool League 24/25"],
   ['c97cf1bf-ff08-44a0-b916-b4520124b3e6', "Kemmerer Summer 10 Ball 2026"],
@@ -175,16 +176,57 @@ function parsePlayerList(html, label) {
   return out;
 }
 
-async function divisionList(kv) {
+/* Which season a division belongs to, read off its own name, as the year
+   it started. FargoRate names them every way there is — "22-23", "23/24",
+   "2025-26", "'25", "25'", "2026", or just "26" on the end — and some
+   carry no year at all, which comes back 0 and loses to anything dated.
+   Digits inside a name ("B-10", "9/10 Scotch", "10-Ball") must not be
+   mistaken for a year, so the patterns are tried hardest-first. */
+const seasonCache = new Map();
+function seasonOf(name) {
+  const key = String(name || '');
+  if (seasonCache.has(key)) return seasonCache.get(key);
+  let y = 0, m;
+  if ((m = key.match(/(20\d{2})\s*[-\/]\s*\d{2}\b/))) y = +m[1];            // 2025-26
+  else if ((m = key.match(/\b(\d{2})\s*[-\/]\s*(\d{2})\b/)) && +m[2] === (+m[1] + 1) % 100) y = 2000 + +m[1]; // 22-23, 23/24
+  else if ((m = key.match(/'(\d{2})\b/))) y = 2000 + +m[1];                 // '25
+  else if ((m = key.match(/\b(\d{2})'/))) y = 2000 + +m[1];                  // 25'
+  else if ((m = key.match(/\b(20\d{2})\b/))) y = +m[1];                     // 2026
+  else if ((m = key.match(/\b(\d{2})\s*$/))) y = 2000 + +m[1];              // ... League 26
+  seasonCache.set(key, y);
+  return y;
+}
+
+/* Of two rows carrying the same name, which one to believe.
+
+   This used to be "keep the highest rating", which is how a 559 from
+   2022 outranked the 513 the same player is rated now — and how, when
+   two different people share a name, the better player's number lands
+   on the other one. The season a rating was recorded in decides it
+   instead; the rating only breaks a tie between the same season. */
+const fresher = (a, b) => {
+  const sa = seasonOf(a.division), sb = seasonOf(b.division);
+  return sa !== sb ? sa > sb : a.rating > b.rating;
+};
+
+async function divisionList(kv, force) {
   const saved = (await kv.get('fx:divs', 'json')) || { at: 0, list: [] };
   const merged = new Map(DIVISIONS.map((d) => [d[0], d[1]]));
   saved.list.forEach(([id, name]) => merged.set(id, name));
-  if (Date.now() - saved.at < FRESH_MS) return [...merged.entries()];
+  /* Officers forcing a rebuild are usually doing it because a new
+     season has started, so look for new divisions as well rather than
+     resting on a list that can be up to 12 hours old. */
+  if (!force && Date.now() - saved.at < FRESH_MS) return [...merged.entries()];
 
   /* Any division page carries the dropdown of everything Jenkins runs.
      One try only — this counts against the 50-request budget. */
   try {
-    const html = await fargo(`LeagueReports/${DIVISIONS.find((d) => /^Kemmerer 8 Ball League 25/.test(d[1]))[0]}`);
+    /* Any division page carries the whole dropdown, but it has to be a
+       page that still exists. Anchor on the newest division we know of
+       rather than a season named in the code, so this keeps working
+       after the 25/26 league is retired. */
+    const anchor = [...merged.entries()].sort((a, b) => seasonOf(b[1]) - seasonOf(a[1]))[0];
+    const html = await fargo(`LeagueReports/${anchor[0]}`);
     const sel = html.match(/<select[^>]*id="division-list"[^>]*>([\s\S]*?)<\/select>/i);
     if (sel) {
       for (const m of sel[1].matchAll(/<option[^>]*value="([0-9a-f-]{36})"[^>]*>([\s\S]*?)<\/option>/gi)) {
@@ -199,8 +241,8 @@ async function divisionList(kv) {
 
 /* Fetch up to PIECE divisions that are older than `since`, store each,
    and when none are left, put the whole index together. */
-async function buildPiece(kv, since) {
-  const divisions = await divisionList(kv);
+async function buildPiece(kv, since, force) {
+  const divisions = await divisionList(kv, force);
   const stamps = await Promise.all(divisions.map(([id]) => kv.get(`fx:div:${id}`, 'json')));
   const todo = divisions.filter((d, i) => !stamps[i] || stamps[i].at < since).slice(0, PIECE);
 
@@ -224,11 +266,15 @@ async function buildPiece(kv, since) {
     if (p.failed) failed++;
     p.players.forEach((pl) => {
       const k = pl.name.toLowerCase();
-      if (!byKey[k] || pl.rating > byKey[k].rating) byKey[k] = pl;
+      if (!byKey[k] || fresher(pl, byKey[k])) byKey[k] = pl;
     });
   });
   const players = Object.values(byKey).sort((a, b) => a.name.localeCompare(b.name));
-  const index = { at: Date.now(), divisions: divisions.length, failed, players };
+  /* The latest season anywhere in the list. Worth reporting: if a new
+     season's divisions haven't been discovered yet, every rating is
+     coming from last season and this is the one number that says so. */
+  const newest = divisions.reduce((y, [, name]) => Math.max(y, seasonOf(name)), 0);
+  const index = { at: Date.now(), divisions: divisions.length, failed, newest, players };
   if (players.length) await kv.put('fx:index', JSON.stringify(index));
   return { done: divisions.length, total: divisions.length, index };
 }
@@ -261,7 +307,8 @@ export async function onRequest({ request, env, waitUntil }) {
       const since = Date.now() - FRESH_MS;
       waitUntil(withLock(kv, () => buildPiece(kv, since)).catch(() => {}));
     }
-    return json({ ok: true, at: index.at, divisions: index.divisions, failed: index.failed, players: index.players },
+    return json({ ok: true, at: index.at, divisions: index.divisions, failed: index.failed,
+      newest: index.newest || null, players: index.players },
       200, { 'Cache-Control': 'private, max-age=300' });
   }
 
@@ -269,9 +316,10 @@ export async function onRequest({ request, env, waitUntil }) {
      tell the page how far along it is. A forced rebuild counts anything
      fetched in the last ten minutes as already done, so the pieces add up. */
   const since = force ? Math.max(Date.now() - 10 * 60 * 1000, index ? index.at + 1 : 0) : Date.now() - FRESH_MS;
-  const res = await withLock(kv, () => buildPiece(kv, since)).catch((e) => ({ error: e.message }));
+  const res = await withLock(kv, () => buildPiece(kv, since, force)).catch((e) => ({ error: e.message }));
   if (res && res.index) {
-    return json({ ok: true, at: res.index.at, divisions: res.index.divisions, failed: res.index.failed, players: res.index.players });
+    return json({ ok: true, at: res.index.at, divisions: res.index.divisions, failed: res.index.failed,
+      newest: res.index.newest || null, players: res.index.players });
   }
   return json({ ok: true, building: true, done: res && res.done || 0, total: res && res.total || 0, error: res && res.error });
 }
