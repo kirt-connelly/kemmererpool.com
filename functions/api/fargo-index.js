@@ -23,6 +23,9 @@
  */
 
 const LMS = 'https://lms.fargorate.com/PublicReport';
+/* Jenkins Music's league. Every division of theirs hangs off it, and its
+   report page carries the dropdown of the ones running now. */
+const LEAGUE = '6e402f34-de51-4e68-9e30-aeeb014fb597';
 const FRESH_MS = 12 * 3600 * 1000;
 const PIECE = 40;           // divisions fetched per request
 const DEFAULT_PW = 'ktown';
@@ -64,7 +67,7 @@ const DIVISIONS = [
   ['6ef83b70-765f-4c2c-baf6-b1a1010b3920', "Kemmerer 10 Ball"],
   ['530cf2f7-a43e-4e1b-8847-b0b501645187', "Kemmerer 8 Ball League 23/24"],
   ['1dc8b2aa-62eb-41a6-a8f6-b379014efe83', "Kemmerer 8 Ball League 25-26"],
-  ['6e366095-3e94-426d-ad45-b4ea0013fc17', "Kemmerer 8 Ball League 26-27"],
+  ['6e366095-3e94-426d-ad45-b4ea0013fc17', "Kemmerer 8 Ball Pool League 26/27"],
   ['d927b7ed-2289-4722-9d27-af3300cadc72', "Kemmerer BCA Pool League 22-23"],
   ['f3f4bfef-cbbf-4337-bf8d-b208018232cc', "Kemmerer Pool League 24/25"],
   ['c97cf1bf-ff08-44a0-b916-b4520124b3e6', "Kemmerer Summer 10 Ball 2026"],
@@ -186,16 +189,23 @@ const seasonCache = new Map();
 function seasonOf(name) {
   const key = String(name || '');
   if (seasonCache.has(key)) return seasonCache.get(key);
-  let y = 0, m;
-  if ((m = key.match(/(20\d{2})\s*[-\/]\s*\d{2}\b/))) y = +m[1];            // 2025-26
-  else if ((m = key.match(/\b(\d{2})\s*[-\/]\s*(\d{2})\b/)) && +m[2] === (+m[1] + 1) % 100) y = 2000 + +m[1]; // 22-23, 23/24
+  let y = 0, span = false, m;
+  if ((m = key.match(/(20\d{2})\s*[-\/]\s*\d{2}\b/))) { y = +m[1]; span = true; }   // 2025-26
+  else if ((m = key.match(/\b(\d{2})\s*[-\/]\s*(\d{2})\b/)) && +m[2] === (+m[1] + 1) % 100) { y = 2000 + +m[1]; span = true; } // 22-23, 26/27
   else if ((m = key.match(/'(\d{2})\b/))) y = 2000 + +m[1];                 // '25
   else if ((m = key.match(/\b(\d{2})'/))) y = 2000 + +m[1];                  // 25'
   else if ((m = key.match(/\b(20\d{2})\b/))) y = +m[1];                     // 2026
   else if ((m = key.match(/\b(\d{2})\s*$/))) y = 2000 + +m[1];              // ... League 26
-  seasonCache.set(key, y);
-  return y;
+  /* A season written across two years is the winter league, which starts
+     later in its first year than that year's spring and summer leagues —
+     so "Evanston 8 Ball 2026-27" is newer than "Evanston Spring 10-Ball '26"
+     even though both begin in 2026. */
+  const out = { y, span };
+  seasonCache.set(key, out);
+  return out;
 }
+const yearOf = (name) => seasonOf(name).y;
+const rank = (name) => { const s = seasonOf(name); return s.y * 2 + (s.span ? 1 : 0); };
 
 /* Of two rows carrying the same name, which one to believe.
 
@@ -205,8 +215,8 @@ function seasonOf(name) {
    on the other one. The season a rating was recorded in decides it
    instead; the rating only breaks a tie between the same season. */
 const fresher = (a, b) => {
-  const sa = seasonOf(a.division), sb = seasonOf(b.division);
-  return sa !== sb ? sa > sb : a.rating > b.rating;
+  const ra = rank(a.division), rb = rank(b.division);
+  return ra !== rb ? ra > rb : a.rating > b.rating;
 };
 
 async function divisionList(kv, force) {
@@ -220,22 +230,30 @@ async function divisionList(kv, force) {
 
   /* Any division page carries the dropdown of everything Jenkins runs.
      One try only — this counts against the 50-request budget. */
+  /* The report page needs the league as well as a division. Asked for a
+     division on its own it answers "could not find any information for
+     this league" — a normal 200, no dropdown — which is why this quietly
+     found nothing for a year and every new season had to be typed in by
+     hand. Anchor the division on the newest one we know of so the page
+     stays valid as seasons retire. */
+  let found = 0;
   try {
-    /* Any division page carries the whole dropdown, but it has to be a
-       page that still exists. Anchor on the newest division we know of
-       rather than a season named in the code, so this keeps working
-       after the 25/26 league is retired. */
-    const anchor = [...merged.entries()].sort((a, b) => seasonOf(b[1]) - seasonOf(a[1]))[0];
-    const html = await fargo(`LeagueReports/${anchor[0]}`);
-    const sel = html.match(/<select[^>]*id="division-list"[^>]*>([\s\S]*?)<\/select>/i);
+    const anchor = [...merged.entries()].sort((a, b) => rank(b[1]) - rank(a[1]))[0];
+    const html = await fargo(`LeagueReports?leagueId=${LEAGUE}&divisionId=${anchor[0]}`);
+    const sel = html.match(/<select[^>]*id="division-list"[^>]*>([\s\S]*?)<\/select>/i)
+             || html.match(/<select[^>]*name="divisionId"[^>]*>([\s\S]*?)<\/select>/i);
     if (sel) {
       for (const m of sel[1].matchAll(/<option[^>]*value="([0-9a-f-]{36})"[^>]*>([\s\S]*?)<\/option>/gi)) {
         merged.set(m[1], decode(m[2]));
+        found++;
       }
     }
   } catch (e) { /* the saved list will do */ }
   const list = [...merged.entries()];
-  await kv.put('fx:divs', JSON.stringify({ at: Date.now(), list }));
+  /* Only call it refreshed if the dropdown actually read. Stamping a
+     failed read as fresh is what hid this for so long — it meant no
+     retry for another twelve hours. */
+  if (found) await kv.put('fx:divs', JSON.stringify({ at: Date.now(), list }));
   return list;
 }
 
@@ -273,7 +291,7 @@ async function buildPiece(kv, since, force) {
   /* The latest season anywhere in the list. Worth reporting: if a new
      season's divisions haven't been discovered yet, every rating is
      coming from last season and this is the one number that says so. */
-  const newest = divisions.reduce((y, [, name]) => Math.max(y, seasonOf(name)), 0);
+  const newest = divisions.reduce((y, [, name]) => Math.max(y, yearOf(name)), 0);
   const index = { at: Date.now(), divisions: divisions.length, failed, newest, players };
   if (players.length) await kv.put('fx:index', JSON.stringify(index));
   return { done: divisions.length, total: divisions.length, index };
