@@ -5,7 +5,7 @@
    Everything that changes from one Tri City to the next lives in
    TC_EVENTS at the top. The server keeps its own short list of the
    same keys in functions/api/tricity.js — add an event in both.
-   tricity.js v1.05
+   tricity.js v1.06
    ═══════════════════════════════════════════════════════════════ */
 
 /* Leave a field as '' and the page simply doesn't show it. */
@@ -20,8 +20,8 @@ const TC_EVENTS = {
     checkin: '',
     maxTeams: null,
     flyer: 'images/tri-city-2027.jpg',
-    /* Printed on the roster under Tournament Info. Leave empty to use
-       the shared lines in TC_RULES.info below. */
+    /* Printed on the roster under Tournament Info, in place of the
+       standard lines the roster sheet builds. Usually left empty. */
     info: [],
   },
   evanston: {
@@ -34,8 +34,8 @@ const TC_EVENTS = {
     checkin: '',
     maxTeams: null,
     flyer: 'images/tri-city-2027.jpg',
-    /* Printed on the roster under Tournament Info. Leave empty to use
-       the shared lines in TC_RULES.info below. */
+    /* Printed on the roster under Tournament Info, in place of the
+       standard lines the roster sheet builds. Usually left empty. */
     info: [],
   },
   bridgervalley: {
@@ -48,8 +48,8 @@ const TC_EVENTS = {
     checkin: '',
     maxTeams: 32,
     flyer: 'images/tri-city-2027.jpg',
-    /* Printed on the roster under Tournament Info. Leave empty to use
-       the shared lines in TC_RULES.info below. */
+    /* Printed on the roster under Tournament Info, in place of the
+       standard lines the roster sheet builds. Usually left empty. */
     info: [],
   },
 };
@@ -67,17 +67,7 @@ const TC_RULES = {
   rounds: 3,            // 12 game match, 4 man teams
   maxPerRound: 4,
   maxPerMatch: 12,
-  ruleText: 'Handicap: 1 ball per 100 Fargo. Max of 4 per round, 12 per match.',
-  /* What every Tri City has in common — used when an event has no info
-     lines of its own. The date, check-in and fee from TC_EVENTS go above
-     these on the printed roster. */
-  info: [
-    'BCA rules apply',
-    '4 man teams, 12 game format',
-    'Handicap max of 4 per round, 12 per match',
-    '1 ball per 100 Fargo',
-    'Team totals round to the nearest 100',
-  ],
+  ruleText: 'Handicap: 1 ball per 100 Fargo difference. Max of 4 per round, 12 per match.',
 };
 
 function tcEventKey() {
@@ -195,6 +185,7 @@ const DIVISIONS = [
   ['6ef83b70-765f-4c2c-baf6-b1a1010b3920', "Kemmerer 10 Ball"],
   ['530cf2f7-a43e-4e1b-8847-b0b501645187', "Kemmerer 8 Ball League 23/24"],
   ['1dc8b2aa-62eb-41a6-a8f6-b379014efe83', "Kemmerer 8 Ball League 25-26"],
+  ['6e366095-3e94-426d-ad45-b4ea0013fc17', "Kemmerer 8 Ball Pool League 26/27"],
   ['d927b7ed-2289-4722-9d27-af3300cadc72', "Kemmerer BCA Pool League 22-23"],
   ['f3f4bfef-cbbf-4337-bf8d-b208018232cc', "Kemmerer Pool League 24/25"],
   ['c97cf1bf-ff08-44a0-b916-b4520124b3e6', "Kemmerer Summer 10 Ball 2026"],
@@ -261,12 +252,20 @@ const DIVISIONS = [
    next one, and dropping them loses hundreds of players. */
 async function fetchDivisions() {
   const merged = new Map(DIVISIONS.map(d => [d[0], d[1]]));
-  for (const seed of DIVISIONS.map(d => d[0])) {
+  /* The report page needs the league as well as a division. Asked for a
+     division on its own it answers "could not find any information for
+     this league" — a normal 200 with no dropdown — so this used to walk
+     all ninety seeds, read ninety error pages and find nothing. Newest
+     division first, since the page has to be one that still exists. */
+  const anchors = [...merged.entries()].sort((a, b) => tcRank(b[1]) - tcRank(a[1])).slice(0, 3);
+  for (const [seed] of anchors) {
     try {
-      const r = await fetch(PROXY + encodeURIComponent(`${LMS}/LeagueReports/${seed}`));
+      const r = await fetch(PROXY + encodeURIComponent(
+        `${LMS}/LeagueReports?leagueId=${LEAGUE_ID}&divisionId=${seed}`));
       if (!r.ok) continue;
       const html = await r.text();
-      const sel = html.match(/<select[^>]*id="division-list"[^>]*>([\s\S]*?)<\/select>/i);
+      const sel = html.match(/<select[^>]*id="division-list"[^>]*>([\s\S]*?)<\/select>/i)
+               || html.match(/<select[^>]*name="divisionId"[^>]*>([\s\S]*?)<\/select>/i);
       if (!sel) continue;
       let m, found = 0;
       const re = /<option[^>]*value="([0-9a-f-]{36})"[^>]*>([\s\S]*?)<\/option>/gi;
@@ -275,14 +274,45 @@ async function fetchDivisions() {
         found++;
       }
       if (found) break;                       // one page lists them all
-    } catch (e) { /* try the next seed */ }
+    } catch (e) { /* try the next anchor */ }
   }
   return [...merged.entries()];
 }
 
-/* Ratings move once a week, so a day-old index is fine and saves rebuilding it
-   on every visit. */
-const INDEX_CACHE = 'kpl-fargo-index-v3';
+/* ── Which of two rows for one name to believe ──────────────────
+   The season a rating was recorded in, read off the division's own
+   name as the year it started. A season written across two years is
+   the winter league, which starts later than that year's spring and
+   summer ones. Kept in step with functions/api/fargo-index.js, which
+   does the same thing server-side; this copy only runs when the
+   server can't answer. */
+const seasonCache = new Map();
+function seasonOf(name) {
+  const key = String(name || '');
+  if (seasonCache.has(key)) return seasonCache.get(key);
+  let y = 0, span = false, m;
+  if ((m = key.match(/(20\d{2})\s*[-\/]\s*\d{2}\b/))) { y = +m[1]; span = true; }
+  else if ((m = key.match(/\b(\d{2})\s*[-\/]\s*(\d{2})\b/)) && +m[2] === (+m[1] + 1) % 100) { y = 2000 + +m[1]; span = true; }
+  else if ((m = key.match(/'(\d{2})\b/))) y = 2000 + +m[1];
+  else if ((m = key.match(/\b(\d{2})'/))) y = 2000 + +m[1];
+  else if ((m = key.match(/\b(20\d{2})\b/))) y = +m[1];
+  else if ((m = key.match(/\b(\d{2})\s*$/))) y = 2000 + +m[1];
+  const out = { y, span };
+  seasonCache.set(key, out);
+  return out;
+}
+const tcRank = name => { const s = seasonOf(name); return s.y * 2 + (s.span ? 1 : 0); };
+const tcFresher = (a, b) => {
+  const ra = tcRank(a.division), rb = tcRank(b.division);
+  return ra !== rb ? ra > rb : a.rating > b.rating;
+};
+
+/* Ratings move once a week, so a few hours old is fine and saves
+   rebuilding it on every visit. */
+/* Bumped to v4 with the season rule: every browser holding a list
+   built under the old "highest rating wins" rule drops it at once,
+   rather than serving last season's numbers for another few hours. */
+const INDEX_CACHE = 'kpl-fargo-index-v4';
 const CACHE_HOURS = 3;
 
 function readCache() {
@@ -374,7 +404,7 @@ async function browserIndex() {
   const byKey = {};
   all.forEach(p => {
     const k = p.name.toLowerCase();
-    if (!byKey[k] || p.rating > byKey[k].rating) byKey[k] = p;
+    if (!byKey[k] || tcFresher(p, byKey[k])) byKey[k] = p;
   });
   return { at: Date.now(), players: Object.values(byKey).sort((a, b) => a.name.localeCompare(b.name)), divisions: divisions.length, failed };
 }
