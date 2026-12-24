@@ -146,6 +146,14 @@
       text-decoration-color: rgba(212,161,60,.45); text-decoration-thickness: 1px; }
     .plink:hover { color: var(--cream); text-decoration-color: var(--cream); }
     .tbl th { text-align: left; padding: 10px 16px; font-size: 11px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--text3); background: var(--bg); border-bottom: 1px solid var(--border); white-space: nowrap; }
+    .tbl th.sortable { cursor: pointer; user-select: none; }
+    .tbl th.sortable:hover { color: var(--cream); }
+    .tbl th.sorted { color: var(--gold); }
+    .tbl th .caret { font-size: 9px; margin-left: 3px; opacity: .85; }
+    /* The line between players who have shot half the season and those
+       who haven't. */
+    .tbl tbody tr.under-bar td { border-top: 2px solid var(--border2, var(--border)); }
+    .bar-note { padding: 11px 16px; font-size: 12px; color: var(--text3); border-top: 1px solid var(--border); }
     .tbl td { padding: 13px 16px; border-bottom: 1px solid var(--border); font-size: 14px; vertical-align: middle; color: var(--text2); }
     .tbl tbody tr:last-child td { border-bottom: none; }
     .tbl tbody tr:hover td { background: var(--bg3); }
@@ -640,7 +648,7 @@
         <img src="images/bca-pool-league.png" alt="BCA Pool League" loading="lazy">
       </a>
     </div>
-    <div><a href="index.html">Kemmerer Pool League</a> &nbsp;&middot;&nbsp; league v1.39</div>
+    <div><a href="index.html">Kemmerer Pool League</a> &nbsp;&middot;&nbsp; league v1.40</div>
   </div>
 </footer>
 
@@ -914,6 +922,28 @@ function abbrLegend() {
 }
 
 /* ── Players ── */
+/* ── How the player table is ordered ──────────────────────────────
+   FargoRate hands us its own order: everyone with a full nine weeks
+   first, then everybody else appended behind them. That buries a
+   player averaging 8.77 after seven weeks below one averaging 6.00,
+   which reads as broken.
+
+   So we rank it ourselves. Anyone who has shot at least half the
+   weeks the leaders have is ranked; the rest follow in their own
+   order. The bar moves with the season rather than waiting on nine.
+
+   playerSort holds what the reader last clicked. Null means the
+   house default: average, best first. */
+let playerSort = { col: null, dir: -1 };
+let playerCols = { nameIdx: 1, avgIdx: 2 };
+
+function sortPlayers(ci) {
+  if (playerSort.col === ci) playerSort.dir = -playerSort.dir;
+  /* Names read A–Z, numbers read best-first. */
+  else playerSort = { col: ci, dir: ci === playerCols.nameIdx ? 1 : -1 };
+  loadView();
+}
+
 function renderPlayers(data) {
   const t = data.live && data.html ? parseTable(data.html) : null;
   if (!t || !t.rows.length) return notice('Player standings will appear here once live data loads.');
@@ -921,17 +951,55 @@ function renderPlayers(data) {
   const nameIdx = nameColumn(t.headers, winIdx);
   /* Same leftovers as the other tables: no games, nothing to rank. */
   const rows = t.rows.filter(r => hasPlayed(r, nameIdx + 1));
+
+  const find = re => t.headers.findIndex(h => re.test(String(h).trim()));
+  const avgIdx = find(/^avg$/i) >= 0 ? find(/^avg$/i) : 2;
+  const wksIdx = find(/^wks?$/i);
+  playerCols = { nameIdx, avgIdx };
+
+  const num = (r, ci) => {
+    const v = parseFloat(String(r[ci] == null ? '' : r[ci]).replace(/[^0-9.\-]/g, ''));
+    return isNaN(v) ? -Infinity : v;
+  };
+  const weeks = r => (wksIdx >= 0 ? num(r, wksIdx) : 0);
+  /* Half of the most weeks anybody has shot. With no WKS column to
+     read, the bar is zero and everybody ranks. */
+  const bar = wksIdx >= 0 ? Math.max(...rows.map(weeks)) / 2 : 0;
+  const ranked = r => weeks(r) >= bar;
+
+  const sortIdx = playerSort.col == null ? avgIdx : playerSort.col;
+  const dir = playerSort.col == null ? -1 : playerSort.dir;
+  const byText = sortIdx === nameIdx;
+
+  const sorted = rows.slice().sort((a, b) => {
+    /* The bar comes first whatever the column — otherwise a player
+       with four weeks in tops the table on a lucky night. */
+    if (ranked(a) !== ranked(b)) return ranked(a) ? -1 : 1;
+    const d = byText
+      ? String(a[sortIdx] || '').localeCompare(String(b[sortIdx] || ''))
+      : num(a, sortIdx) - num(b, sortIdx);
+    if (d) return d * dir;
+    return num(b, avgIdx) - num(a, avgIdx);     /* average breaks ties */
+  });
+
+  const under = sorted.findIndex(r => !ranked(r));
+  const sortLabel = String(t.headers[sortIdx] || 'AVG')
+    .replace(/^GMS WON$/i, 'W/L').replace(/^WIN PCT$/i, 'WIN %');
+
   return `<div class="card">
     <div class="card-header">
       <span class="card-title">Player Standings</span>
-      <span class="card-meta">${rows.length} players</span>
+      <span class="card-meta">${rows.length} players &middot; by ${sortLabel.toLowerCase()}</span>
     </div>
     <div style="overflow-x:auto"><table class="tbl">
-      <thead><tr>${t.headers.map(h=>{
+      <thead><tr>${t.headers.map((h,ci)=>{
           const label = h.replace(/^GMS WON$/i,'W/L').replace(/^WIN PCT$/i,'WIN %');
-          return `<th>${label}</th>`;
+          if (ci === 0) return `<th>${label}</th>`;
+          const on = ci === sortIdx;
+          const caret = on ? `<span class="caret">${dir < 0 ? '\u25BC' : '\u25B2'}</span>` : '';
+          return `<th class="sortable${on ? ' sorted' : ''}" onclick="sortPlayers(${ci})">${label}${caret}</th>`;
         }).join('')}</tr></thead>
-      <tbody>${rows.map((r,i) => `<tr>
+      <tbody>${sorted.map((r,i) => `<tr${i === under && under > 0 ? ' class="under-bar"' : ''}>
         ${r.map((cell,ci) => {
           if (ci===0) return `<td><span class="rank-num">${i+1}</span></td>`;
           if (ci===nameIdx) return `<td style="font-weight:500;color:var(--cream)">${playerLink(cell)}</td>`;
@@ -948,6 +1016,8 @@ function renderPlayers(data) {
         }).join('')}
       </tr>`).join('')}</tbody>
     </table></div>
+    ${under > 0 ? `<div class="bar-note">Ranked above the line: at least half the weeks played
+      (${bar % 1 ? bar.toFixed(1) : bar} of ${bar * 2}). Everyone else follows, in the same order.</div>` : ''}
   </div>
   ${abbrLegend()}`;
 }
