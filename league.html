@@ -648,7 +648,7 @@
         <img src="images/bca-pool-league.png" alt="BCA Pool League" loading="lazy">
       </a>
     </div>
-    <div><a href="index.html">Kemmerer Pool League</a> &nbsp;&middot;&nbsp; league v1.40</div>
+    <div><a href="index.html">Kemmerer Pool League</a> &nbsp;&middot;&nbsp; league v1.41</div>
   </div>
 </footer>
 
@@ -1565,6 +1565,16 @@ function renderMatchResult(html, title) {
       const adornWin1 = ['TR','BR','WZ','WF'].includes(rawS1);
       const adornWin2 = ['TR','BR','WZ','WF'].includes(rawS2);
 
+      /* A code sits in the score cell in place of a number, so parseInt
+         reads that side as 0 and the plain "who scored higher" test
+         calls the player who LOST the winner too — which is how an
+         opponent's 2 against a break and run came out green. A code on
+         one side settles the game: the other side lost it. */
+      const win1 = adornWin1 || (w1 && !adornWin2);
+      const win2 = adornWin2 || (w2 && !adornWin1);
+      const codeBadge = txt => `<span style="font-size:11px;background:var(--green);`
+        + `color:var(--on-accent);padding:2px 6px;border-radius:4px;font-weight:700">${txt}</span>`;
+
       if (hasScore) {
         // Count game WINS for round totals (1 per game)
         if (adornWin1 || w1) roundWins1 += 1;
@@ -1609,9 +1619,9 @@ function renderMatchResult(html, title) {
             <div style="${nameStyle}"><span style="${dotStyle(db1a)};margin-right:5px">●</span>${dp1a}</div>
             <div style="${nameStyle}"><span style="${dotStyle(db1b)};margin-right:5px">●</span>${dp1b}</div>
           </td>
-          <td class="num" style="text-align:center;font-size:17px;font-weight:700;color:${w1?'var(--green2)':w2?'var(--loss)':'var(--text2)'}">${s1}</td>
+          <td class="num" style="text-align:center;font-size:17px;font-weight:700;color:${win1?'var(--green2)':win2?'var(--loss)':'var(--text2)'}">${adornWin1?codeBadge(s1):s1}</td>
           <td style="text-align:center;color:var(--text3);font-size:18px;font-weight:300">—</td>
-          <td class="num" style="text-align:center;font-size:17px;font-weight:700;color:${w2?'var(--green2)':w1?'var(--loss)':'var(--text2)'}">${s2}</td>
+          <td class="num" style="text-align:center;font-size:17px;font-weight:700;color:${win2?'var(--green2)':win1?'var(--loss)':'var(--text2)'}">${adornWin2?codeBadge(s2):s2}</td>
           <td style="text-align:right;padding-bottom:2px">
             <div style="${nameStyle}">${dp2a}<span style="${dotStyle(db2a)};margin-left:5px">●</span></div>
             <div style="${nameStyle}">${dp2b}<span style="${dotStyle(db2b)};margin-left:5px">●</span></div>
@@ -1619,10 +1629,10 @@ function renderMatchResult(html, title) {
         </tr>`;
       } else {
         // Display adornment codes as green badges
-      const displayS1 = adornWin1 ? `<span style="font-size:11px;background:var(--green);color:var(--on-accent);padding:2px 6px;border-radius:4px;font-weight:700">${s1}</span>` : s1;
-      const displayS2 = adornWin2 ? `<span style="font-size:11px;background:var(--green);color:var(--on-accent);padding:2px 6px;border-radius:4px;font-weight:700">${s2}</span>` : s2;
-      const aw1 = adornWin1 || w1;
-      const aw2 = adornWin2 || w2;
+      const displayS1 = adornWin1 ? codeBadge(s1) : s1;
+      const displayS2 = adornWin2 ? codeBadge(s2) : s2;
+      const aw1 = win1;
+      const aw2 = win2;
 
       // Accumulate ratings and per-game handicap (floor(|diff|/50) per matchup)
       const pgR1 = parseInt(game.querySelector('select.team-one-player')?.querySelector('option[selected]')?.getAttribute('data-handicap') || '0') || 0;
