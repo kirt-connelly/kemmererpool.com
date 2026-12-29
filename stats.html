@@ -83,6 +83,8 @@ input:focus, select:focus { outline: none; border-color: rgba(212,161,60,.6); }
   letter-spacing: .08em; text-transform: uppercase; padding: 8px 11px; border-radius: 5px;
   background: rgba(0,0,0,.28); border: 1px solid var(--edge); color: var(--dim); cursor: pointer; }
 .chip.on { color: var(--brass); border-color: rgba(212,161,60,.6); background: rgba(212,161,60,.16); }
+.chip.good.on { color: var(--green); border-color: rgba(79,174,134,.55); background: rgba(79,174,134,.15); }
+.chip.bad.on { color: var(--loss); border-color: rgba(192,85,63,.5); background: rgba(192,85,63,.14); }
 
 .say { margin: 10px 0 0; font-size: 13.5px; color: var(--green); min-height: 19px; }
 .say.bad { color: var(--loss); }
@@ -157,6 +159,11 @@ input:focus, select:focus { outline: none; border-color: rgba(212,161,60,.6); }
 .end.safe { color: var(--brass); border-color: rgba(212,161,60,.4); }
 .end.foul, .end.scratch { color: var(--loss); border-color: rgba(192,85,63,.35); }
 
+.shots { padding: 10px 15px 0; }
+.shotrow { display: flex; align-items: center; gap: 7px; margin-bottom: 7px; }
+.shotrow .lbl { font-family: 'Space Mono', monospace; font-size: 10.5px; font-weight: 700;
+  letter-spacing: .12em; text-transform: uppercase; color: var(--faint); width: 44px; flex: none; }
+.shotrow .chip { flex: 1; text-align: center; padding: 9px 4px; }
 .extras { display: flex; flex-wrap: wrap; gap: 7px; padding: 12px 15px; align-items: center; }
 .extras .sp { margin-left: auto; }
 
@@ -178,7 +185,12 @@ input:focus, select:focus { outline: none; border-color: rgba(212,161,60,.6); }
 .st .cr { text-align: right; }
 .st .c { text-align: center; font-size: 11.5px; letter-spacing: .07em; text-transform: uppercase;
   color: var(--dim); font-family: 'Space Mono', monospace; }
-.st.big .cl, .st.big .cr { font-size: 27px; }
+.st.big .cl, .st.big .cr { font-size: 27px; color: var(--brass); }
+/* The score reads brass for both players. Nothing on these pages is green
+   or red any more — the numbers say who is ahead without being told. */
+.st .win, .st .lose { color: var(--brass); }
+.mlist .s, .mlist .s.w, .mlist .s.l { color: var(--brass); }
+.score .n, .score .n.w, .score .n.l { color: var(--brass); }
 .st .sm { font-size: 11px; color: var(--faint); font-weight: 400; letter-spacing: 0; }
 .st .win { color: var(--green); }
 .st .lose { color: var(--loss); }
@@ -207,7 +219,7 @@ input:focus, select:focus { outline: none; border-color: rgba(212,161,60,.6); }
 <div class="top"><div class="top-in">
   <span class="me" id="whoami">My Stats</span>
   <span id="topbtns"></span>
-  <span class="mono" style="font-size:10px;color:var(--faint);letter-spacing:.1em">v1.06</span>
+  <span class="mono" style="font-size:10px;color:var(--faint);letter-spacing:.1em">v1.10</span>
 </div></div>
 
 <div class="wrap" id="app"></div>
@@ -266,12 +278,19 @@ function say(el, msg, bad) {
    break or a foul on the break ends the turn right there; otherwise each
    ball you made was a shot, and one more shot ended the turn, unless that
    last ball was the winner. */
+/* A foul belongs to the break only when nothing was pocketed after it. Make
+   two on the break, run three more and then scratch, and the scratch came
+   off a later shot — the break was fine. */
+function brokeAndFouled(t) {
+  return (t.end === 'foul' || t.end === 'scratch') && (t.balls || 0) === 0;
+}
+
 function shotsIn(t) {
-  const fouled = t.end === 'foul' || t.end === 'scratch';
   const done = t.end === 'won' || t.end === 'lost';
   const after = (t.balls || 0) + (done ? 0 : 1);
   if (t.brk) {
-    if ((fouled && !done) || (t.brkBalls || 0) === 0) return 1;
+    /* Fouled on the break, or broke dry: the break was the whole turn. */
+    if (brokeAndFouled(t) || ((t.brkBalls || 0) === 0 && (t.balls || 0) === 0)) return 1;
     return 1 + after;
   }
   return Math.max(1, after);
@@ -283,8 +302,9 @@ const cnt = v => (v === true ? 1 : (+v || 0));
 
 const blank = () => ({
   racks: 0, balls: 0, shots: 0, innings: 0, miss: 0, foul: 0, scratch: 0,
-  safe: 0, safeGood: 0, jump: 0, kick: 0, foulsDrawn: 0, drawn: 0,
-  lost8: 0, trun: 0, brk: 0, brkMade: 0, brkDry: 0, brkFoul: 0, brkBalls: 0,
+  safe: 0, safeGood: 0, foulsDrawn: 0, drawn: 0,
+  lost8: 0, trun: 0, jumps: 0, jumpOk: 0, jumpMake: 0,
+  kicks: 0, kickOk: 0, kickMake: 0, brk: 0, brkMade: 0, brkDry: 0, brkFoul: 0, brkBalls: 0,
   afterBrk: 0, afterBrkOf: 0, bnr: 0, opball: 0, matches: 0, won: 0,
 });
 
@@ -305,8 +325,18 @@ function tally(list) {
         s.balls += made;
         s.shots += shotsIn(t);
         s.opball += t.opball || 0;
-        s.jump += cnt(t.jump);
-        s.kick += cnt(t.kick);
+        /* Three ways a jump or kick ends: the ball drops, you hit it
+           legally and nothing drops, or you miss it and foul. The first two
+           both count as a good shot. Older rows carried a bare attempt with
+           no verdict, so those add to the attempts and nothing else. */
+        s.jumpMake += cnt(t.jMake);
+        s.jumpOk += cnt(t.jMake) + cnt(t.jHit) + cnt(t.jumpOk);
+        s.jumps += cnt(t.jMake) + cnt(t.jHit) + cnt(t.jFoul)
+                 + cnt(t.jumpOk) + cnt(t.jumpBad) + cnt(t.jump);
+        s.kickMake += cnt(t.kMake);
+        s.kickOk += cnt(t.kMake) + cnt(t.kHit) + cnt(t.kickOk);
+        s.kicks += cnt(t.kMake) + cnt(t.kHit) + cnt(t.kFoul)
+                 + cnt(t.kickOk) + cnt(t.kickBad) + cnt(t.kick);
         if (t.end === 'miss') s.miss++;
         if (t.end === 'safe') s.safe++;
         if (t.end === 'foul') s.foul++;
@@ -319,18 +349,19 @@ function tally(list) {
         if (t.brk) {
           s.brk++;
           s.brkBalls += t.brkBalls || 0;
-          const fouled = t.end === 'foul' || t.end === 'scratch';
-          if (fouled) s.brkFoul++;
-          else if ((t.brkBalls || 0) > 0) {
+          const onBreak = brokeAndFouled(t);
+          if (onBreak) s.brkFoul++;
+          if ((t.brkBalls || 0) > 0 && !onBreak) {
+            /* A ball dropped and the table stayed yours: a good break, even
+               if the turn went wrong three shots later. */
             s.brkMade++;
-            /* Of the breaks that made a ball, how often the next shot
-               went down too. */
+            /* Of those, how often the next shot went down too. */
             s.afterBrkOf++;
             if ((t.balls || 0) > 0) s.afterBrk++;
-          } else s.brkDry++;
+          } else if ((t.brkBalls || 0) === 0 && !onBreak) s.brkDry++;
           /* Broke and ran: nobody else got to the table. Ticking Run out says
              the same thing, so take either, never both. */
-          if (!fouled && (t.brkBalls || 0) > 0 && t.end === 'won' && turns.length === 1
+          if (!onBreak && (t.brkBalls || 0) > 0 && t.end === 'won' && turns.length === 1
               && !t.run) s.bnr++;
         }
 
@@ -342,7 +373,8 @@ function tally(list) {
           if (n && n.who !== t.who) {
             if (((n.balls || 0) + (n.brkBalls || 0)) === 0) s.safeGood++;
             if (n.end === 'foul' || n.end === 'scratch') s.foulsDrawn++;
-            if (cnt(n.jump) || cnt(n.kick)) s.drawn++;
+            if (['jMake','jHit','jFoul','kMake','kHit','kFoul','jumpOk','jumpBad',
+                 'jump','kick'].some(k => cnt(n[k]))) s.drawn++;
           }
         }
       });
@@ -563,6 +595,19 @@ function home() {
   };
 }
 
+/* "jump ✓ ×2 · kick ✗" for the running tape. */
+function shotNote(t) {
+  const bits = [];
+  [['jMake', 'jump made'], ['jHit', 'jump hit'], ['jFoul', 'jump foul'],
+   ['kMake', 'kick made'], ['kHit', 'kick hit'], ['kFoul', 'kick foul'],
+   ['jumpOk', 'jump hit'], ['jumpBad', 'jump foul'],
+   ['jump', 'jump'], ['kick', 'kick']].forEach(([k, word]) => {
+    const n = cnt(t[k]);
+    if (n) bits.push(word + (n > 1 ? ' ×' + n : ''));
+  });
+  return bits.length ? ' &middot; ' + bits.join(' &middot; ') : '';
+}
+
 const kindName = k => (KINDS.find(x => x[0] === k) || [0, 'Other'])[1];
 /* You play several matches in one event, so the next one starts where the
    last one left off — same event, same day, same room. */
@@ -747,9 +792,18 @@ function play() {
         <button class="end lost" data-e="lost">Lost on the 8</button>
       </div>
 
+      <div class="shots">
+        <div class="shotrow"><span class="lbl">Jump</span>
+          <span class="chip good" id="x-jmake">Make</span>
+          <span class="chip good" id="x-jhit">Hit</span>
+          <span class="chip bad" id="x-jfoul">Foul</span></div>
+        <div class="shotrow"><span class="lbl">Kick</span>
+          <span class="chip good" id="x-kmake">Make</span>
+          <span class="chip good" id="x-khit">Hit</span>
+          <span class="chip bad" id="x-kfoul">Foul</span></div>
+      </div>
+
       <div class="extras">
-        <span class="chip" id="x-jump">Jump</span>
-        <span class="chip" id="x-kick">Kick</span>
         <span class="chip" id="x-opball">Their ball</span>
         <span class="chip" id="x-run">Run out</span>
         <span class="chip" id="x-noscratch">No scratch</span>
@@ -765,8 +819,7 @@ function play() {
             t.brk ? 'break ' + (t.brkBalls || 0) + ', then ' : ''}${t.balls} ball${
             t.balls === 1 ? '' : 's'} &middot; ${t.end === 'lost'
               ? (t.noscratch ? 'lost on the 8' : 'lost on the 8, scratch') : t.end}${
-            cnt(t.jump) ? ' &middot; jump' + (cnt(t.jump) > 1 ? ' ×' + cnt(t.jump) : '') : ''}${
-            cnt(t.kick) ? ' &middot; kick' + (cnt(t.kick) > 1 ? ' ×' + cnt(t.kick) : '') : ''}${
+            shotNote(t)}${
             t.opball ? ' &middot; +' + t.opball + ' of theirs' : ''}${
             t.run ? ' &middot; run out' : ''}</div>`).join('')
         : '<div style="border:none;color:var(--faint)">Nothing yet.</div>'}</div>
@@ -783,7 +836,8 @@ function play() {
     $('seestats').onclick = () => { const id = M.id; M = null; clearDraft(); go('match', id); };
     $('unfinish').onclick = () => { M.done = false; keep(); push(); draw(); };
   } else {
-    let jump = 0, kick = 0, opball = 0, noscratch = false, run = false;
+    let jMake = 0, jHit = 0, jFoul = 0, kMake = 0, kHit = 0, kFoul = 0;
+    let opball = 0, noscratch = false, run = false;
     const tog = (id, get, set) => {
       const el = $(id);
       el.onclick = () => { set(!get()); el.classList.toggle('on', get()); };
@@ -799,8 +853,12 @@ function play() {
         el.textContent = get() > 1 ? `${word} ×${get()}` : word;
       };
     };
-    counter('x-jump', 'Jump', 5, () => jump, v => jump = v);
-    counter('x-kick', 'Kick', 5, () => kick, v => kick = v);
+    counter('x-jmake', 'Make', 5, () => jMake, v => jMake = v);
+    counter('x-jhit', 'Hit', 5, () => jHit, v => jHit = v);
+    counter('x-jfoul', 'Foul', 5, () => jFoul, v => jFoul = v);
+    counter('x-kmake', 'Make', 5, () => kMake, v => kMake = v);
+    counter('x-khit', 'Hit', 5, () => kHit, v => kHit = v);
+    counter('x-kfoul', 'Foul', 5, () => kFoul, v => kFoul = v);
     /* One of theirs you knocked in by accident. It belongs to nobody, so it
        comes out of the ball count altogether — it is only here so the odd
        one is on the record. Tap again for a second, a third, and once more
@@ -816,7 +874,7 @@ function play() {
       app().querySelectorAll('[data-n]').forEach(x => x.classList.toggle('on', x === b));
     });
     app().querySelectorAll('[data-e]').forEach(b => b.onclick = () =>
-      commit(b.dataset.e, { jump, kick, opball, noscratch, run }));
+      commit(b.dataset.e, { jMake, jHit, jFoul, kMake, kHit, kFoul, opball, noscratch, run }));
 
     $('swapbrk').onclick = () => {
       if (r.turns.length) return say($('psay2'), 'Undo the first turn before changing the break.', true);
@@ -845,7 +903,9 @@ function commit(end, flags) {
     end,
     brk: onBreak,
     brkBalls: onBreak ? (pendBreak == null ? 0 : pendBreak) : 0,
-    jump: flags.jump || 0, kick: flags.kick || 0, opball: flags.opball || 0,
+    jMake: flags.jMake || 0, jHit: flags.jHit || 0, jFoul: flags.jFoul || 0,
+    kMake: flags.kMake || 0, kHit: flags.kHit || 0, kFoul: flags.kFoul || 0,
+    opball: flags.opball || 0,
     noscratch: !!flags.noscratch,
     run: !!flags.run,
     at: Date.now(),
@@ -982,8 +1042,12 @@ function statBlock(t, title, meta, head, ms, showRacks) {
     ${(me.lost8 || opp.lost8) ? statLine('Lost on the 8', me.lost8, opp.lost8) : ''}
     ${statLine('Shots made', `${me.balls}/${me.shots} ${pct(me.balls, me.shots)}`,
                              `${opp.balls}/${opp.shots} ${pct(opp.balls, opp.shots)}`)}
-    ${statLine('Jumps', me.jump, opp.jump)}
-    ${statLine('Kicks', me.kick, opp.kick)}
+    ${statLine('Jumps', `${me.jumpOk}/${me.jumps} ${pct(me.jumpOk, me.jumps)}`,
+                         `${opp.jumpOk}/${opp.jumps} ${pct(opp.jumpOk, opp.jumps)}`)}
+    ${(me.jumpMake || opp.jumpMake) ? statLine('Jumps made', me.jumpMake, opp.jumpMake) : ''}
+    ${statLine('Kicks', `${me.kickOk}/${me.kicks} ${pct(me.kickOk, me.kicks)}`,
+                        `${opp.kickOk}/${opp.kicks} ${pct(opp.kickOk, opp.kicks)}`)}
+    ${(me.kickMake || opp.kickMake) ? statLine('Kicks made', me.kickMake, opp.kickMake) : ''}
     <div class="sect">Defense</div>
     ${statLine('Safety efficiency', `${me.safeGood}/${me.safe} ${pct(me.safeGood, me.safe)}`,
                                     `${opp.safeGood}/${opp.safe} ${pct(opp.safeGood, opp.safe)}`)}
