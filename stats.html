@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>My Stats — Kemmerer Pool League</title>
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#14100c" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Barlow:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════════════════════════
+   My Stats — one on one matches, logged turn by turn while you play.
+
+   Two screens matter and they pull in opposite directions. PLAY is
+   used standing at a table with a cue in one hand: two taps a turn,
+   nothing that scrolls, nothing to read. The stats pages are where
+   all the thinking shows up, and you never open them mid-match.
+   ═══════════════════════════════════════════════════════════════ */
+:root {
+  --night: #14100c; --night-2: #1d1712; --night-3: #241d16;
+  --bone: #f4efe4; --dim: #9d9282; --faint: #8d8172;
+  --brass: #d4a13c; --green: #4fae86; --loss: #c0553f;
+  --felt: #1c5142; --edge: rgba(244,239,228,.13); --edge-2: rgba(244,239,228,.08);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+body {
+  background: var(--night); color: var(--bone);
+  font-family: 'Barlow', system-ui, sans-serif; font-size: 16px; line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  padding: 0 0 env(safe-area-inset-bottom);
+}
+.wrap { max-width: 720px; margin: 0 auto; padding: 14px 14px 40px; }
+
+/* ── Masthead ── */
+.top { position: sticky; top: 0; z-index: 30; background: rgba(20,16,12,.95);
+  border-bottom: 1px solid var(--edge); backdrop-filter: blur(6px); }
+.top-in { max-width: 720px; margin: 0 auto; padding: 10px 14px; display: flex; align-items: center; gap: 10px; }
+.top .me { margin-right: auto; font-family: 'Space Mono', monospace; font-size: 11.5px;
+  font-weight: 700; letter-spacing: .13em; text-transform: uppercase; color: var(--brass); }
+.mono { font-family: 'Space Mono', monospace; }
+
+button, .btn { font-family: 'Space Mono', monospace; font-size: 12px; font-weight: 700;
+  letter-spacing: .1em; text-transform: uppercase; cursor: pointer; border-radius: 5px;
+  padding: 9px 13px; color: var(--bone); background: rgba(244,239,228,.07);
+  border: 1px solid var(--edge); }
+button:hover { border-color: rgba(212,161,60,.55); }
+button.go { color: var(--brass); background: rgba(212,161,60,.18); border-color: rgba(212,161,60,.55); }
+button.bad { color: var(--loss); border-color: rgba(192,85,63,.45); background: rgba(192,85,63,.1); }
+button:disabled { opacity: .4; cursor: default; }
+
+.card { background: var(--night-2); border: 1px solid var(--edge); border-radius: 9px;
+  margin-bottom: 14px; overflow: hidden; }
+.card-hd { display: flex; align-items: center; gap: 10px; padding: 12px 15px;
+  background: rgba(0,0,0,.26); border-bottom: 1px solid var(--edge); }
+.card-hd .t { font-family: 'Space Mono', monospace; font-size: 11.5px; font-weight: 700;
+  letter-spacing: .13em; text-transform: uppercase; color: var(--brass); margin-right: auto; }
+.card-hd .m { font-size: 12.5px; color: var(--dim); }
+.pad { padding: 14px 15px; }
+.quiet { padding: 22px 15px; text-align: center; color: var(--faint); font-size: 14px; }
+
+label.lab { display: block; font-family: 'Space Mono', monospace; font-size: 10.5px;
+  font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--faint);
+  margin: 0 0 5px; }
+input[type=text], input[type=date], input[type=number], input[type=tel], select {
+  width: 100%; min-width: 0; font-family: 'Barlow', sans-serif; font-size: 16px;
+  padding: 11px 12px; border-radius: 6px; background: rgba(0,0,0,.3);
+  border: 1px solid var(--edge); color: var(--bone); }
+input:focus, select:focus { outline: none; border-color: rgba(212,161,60,.6); }
+.row { display: grid; gap: 12px; margin-bottom: 13px; }
+.row.two { grid-template-columns: 1fr 1fr; }
+.row.three { grid-template-columns: 1fr 1fr 1fr; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 7px; }
+.chip { font-family: 'Space Mono', monospace; font-size: 11px; font-weight: 700;
+  letter-spacing: .08em; text-transform: uppercase; padding: 8px 11px; border-radius: 5px;
+  background: rgba(0,0,0,.28); border: 1px solid var(--edge); color: var(--dim); cursor: pointer; }
+.chip.on { color: var(--brass); border-color: rgba(212,161,60,.6); background: rgba(212,161,60,.16); }
+
+.say { margin: 10px 0 0; font-size: 13.5px; color: var(--green); min-height: 19px; }
+.say.bad { color: var(--loss); }
+
+/* ── The player picker from tricity.js ── */
+.pl-input { width: 100%; }
+.pl-results { margin-top: 6px; border: 1px solid var(--edge); border-radius: 7px; overflow: hidden;
+  background: var(--night-3); }
+.pl-hit { display: flex; width: 100%; align-items: center; gap: 10px; text-align: left;
+  padding: 11px 12px; background: none; border: none; border-bottom: 1px solid var(--edge-2);
+  border-radius: 0; text-transform: none; letter-spacing: 0; font-family: 'Barlow', sans-serif;
+  font-size: 15px; font-weight: 600; }
+.pl-hit:last-child { border-bottom: none; }
+.pl-hit.sel { background: rgba(212,161,60,.14); }
+.pl-hit span { display: block; }
+.pl-hit > span:first-child { flex: 1; min-width: 0; }
+.pl-hn { color: var(--bone); }
+.pl-hd { font-size: 12px; font-weight: 400; color: var(--faint); }
+.pl-hr { font-family: 'Space Mono', monospace; font-weight: 700; color: var(--brass); }
+.pl-wait { padding: 12px; font-size: 13.5px; color: var(--faint); }
+.pl-picked { display: flex; align-items: center; gap: 10px; padding: 11px 12px;
+  border: 1px solid rgba(212,161,60,.45); border-radius: 6px; background: rgba(212,161,60,.08); }
+.pl-who { flex: 1; min-width: 0; }
+.pl-name { font-weight: 700; }
+.pl-div { display: block; font-size: 12px; color: var(--faint); }
+.pl-rating { font-family: 'Space Mono', monospace; font-weight: 700; color: var(--brass); }
+.pl-rate { max-width: 92px; }
+.pl-change { flex: none; }
+/* Signing in only needs the name — a Fargo rating for yourself is noise. */
+.gate .pl-rate, .gate .pl-rating { display: none; }
+
+/* ══ PLAY ══════════════════════════════════════════════════════ */
+.score { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px;
+  padding: 12px 15px; background: rgba(0,0,0,.26); border-bottom: 1px solid var(--edge); }
+.score .nm { font-size: 13px; color: var(--dim); overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; }
+.score .nm.r { text-align: right; }
+.score .n { font-family: 'Space Mono', monospace; font-size: 30px; font-weight: 700; line-height: 1; }
+.score .mid { font-family: 'Space Mono', monospace; font-size: 11px; color: var(--faint);
+  letter-spacing: .1em; text-align: center; }
+.score .side { display: flex; align-items: baseline; gap: 8px; }
+.score .side.r { justify-content: flex-end; }
+
+.rackbar { display: flex; align-items: center; gap: 10px; padding: 10px 15px;
+  border-bottom: 1px solid var(--edge); font-size: 14px; color: var(--dim); }
+.rackbar b { color: var(--bone); }
+.rackbar .sw { margin-left: auto; }
+.rackbar.evbar { color: var(--faint); font-size: 12.5px; }
+
+.turnof { padding: 13px 15px 4px; }
+.turnof .who { font-family: 'Alfa Slab One', Georgia, serif; font-size: 25px; line-height: 1.1; }
+.turnof .who.opp { color: var(--dim); }
+.turnof .sub { font-family: 'Space Mono', monospace; font-size: 10.5px; letter-spacing: .12em;
+  text-transform: uppercase; color: var(--faint); }
+
+.pick { padding: 10px 15px 2px; }
+.pick .lab { margin-bottom: 6px; }
+.nums { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; }
+.nums.wide { grid-template-columns: repeat(5, 1fr); }
+.num { font-family: 'Space Mono', monospace; font-size: 19px; font-weight: 700; padding: 13px 0;
+  text-align: center; border-radius: 7px; background: rgba(0,0,0,.3); border: 1px solid var(--edge);
+  color: var(--bone); cursor: pointer; letter-spacing: 0; }
+.num.on { background: rgba(212,161,60,.22); border-color: var(--brass); color: var(--brass); }
+
+.ends { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 13px 15px 4px; }
+.end { font-family: 'Space Mono', monospace; font-size: 13px; font-weight: 700; letter-spacing: .08em;
+  text-transform: uppercase; padding: 17px 6px; border-radius: 8px; border: 1px solid var(--edge);
+  background: rgba(0,0,0,.3); color: var(--bone); cursor: pointer; }
+.end.won { grid-column: 1 / -1; color: var(--green); border-color: rgba(79,174,134,.5);
+  background: rgba(79,174,134,.13); }
+.end.safe { color: var(--brass); border-color: rgba(212,161,60,.4); }
+.end.foul, .end.scratch { color: var(--loss); border-color: rgba(192,85,63,.35); }
+
+.extras { display: flex; flex-wrap: wrap; gap: 7px; padding: 12px 15px; align-items: center; }
+.extras .sp { margin-left: auto; }
+
+.tape { padding: 4px 15px 14px; font-family: 'Space Mono', monospace; font-size: 11.5px;
+  color: var(--faint); }
+.tape div { padding: 3px 0; border-bottom: 1px solid var(--edge-2); }
+.tape div:last-child { border-bottom: none; }
+.tape b { color: var(--dim); font-weight: 700; }
+
+/* ══ STATS ═════════════════════════════════════════════════════ */
+.sect { font-family: 'Space Mono', monospace; font-size: 10.5px; font-weight: 700;
+  letter-spacing: .15em; text-transform: uppercase; color: var(--brass); text-align: center;
+  padding: 11px 15px 8px; background: rgba(0,0,0,.2); border-top: 1px solid var(--edge); }
+.st { display: grid; grid-template-columns: 1fr 1.5fr 1fr; align-items: center;
+  border-top: 1px solid var(--edge-2); }
+.st > div { padding: 9px 12px; }
+.st .l, .st .r { font-family: 'Space Mono', monospace; font-size: 16px; font-weight: 700; }
+.st .l { text-align: left; }
+.st .r { text-align: right; }
+.st .c { text-align: center; font-size: 11.5px; letter-spacing: .07em; text-transform: uppercase;
+  color: var(--dim); font-family: 'Space Mono', monospace; }
+.st.big .l, .st.big .r { font-size: 27px; }
+.st .sm { font-size: 11px; color: var(--faint); font-weight: 400; letter-spacing: 0; }
+.st .win { color: var(--green); }
+.st .lose { color: var(--loss); }
+
+.mlist a, .mlist .ml { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 12px;
+  padding: 12px 15px; border-bottom: 1px solid var(--edge-2); text-decoration: none;
+  color: inherit; cursor: pointer; }
+.mlist .ml:last-child { border-bottom: none; }
+.mlist .ml:hover { background: rgba(244,239,228,.03); }
+.mlist .d { font-family: 'Space Mono', monospace; font-size: 11.5px; color: var(--brass);
+  letter-spacing: .05em; }
+.mlist .o { font-weight: 700; }
+.mlist .s { font-family: 'Space Mono', monospace; font-weight: 700; }
+.mlist .sub { grid-column: 2 / -1; font-size: 12.5px; color: var(--faint); }
+.w { color: var(--green); } .l { color: var(--loss); }
+
+@media (max-width: 420px) {
+  .nums { gap: 5px; } .num { font-size: 17px; padding: 12px 0; }
+  .turnof .who { font-size: 22px; }
+  .row.three { grid-template-columns: 1fr 1fr; }
+}
+</style>
+</head>
+<body>
+
+<div class="top"><div class="top-in">
+  <span class="me" id="whoami">My Stats</span>
+  <span id="topbtns"></span>
+  <span class="mono" style="font-size:10px;color:var(--faint);letter-spacing:.1em">v1.00</span>
+</div></div>
+
+<div class="wrap" id="app"></div>
+
+<script src="tricity.js?v=1.06"></script>
+<script>
+(function () {
+/* Everything lives in a closure. tricity.js is a classic script sharing
+   the global scope, and it already owns esc, PROXY, setStatus and the
+   player index — redeclaring any of them here would kill the page at
+   parse time. */
+
+const API = '/api/stats';
+const SEEN = 'kpl.stats.who';      /* name + PIN, so you stay signed in */
+const DRAFT = 'kpl.stats.draft';   /* the match in progress, crash net */
+
+let ME = null;            /* { key, name } */
+let PIN = '';
+let MATCHES = [];
+let M = null;             /* the match being played */
+let pendBreak = null, pendBalls = null;   /* what's been tapped this turn */
+let view = 'gate', viewArg = null;
+
+const $ = id => document.getElementById(id);
+const app = () => $('app');
+const esc2 = s => String(s == null ? '' : s)
+  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+const KINDS = [['tournament','Tournament'],['ladder','Ladder'],['practice','Practice'],
+               ['gambling','Gambling'],['other','Other']];
+
+/* ── Talking to the server ──────────────────────────────────── */
+async function api(body) {
+  const r = await fetch(API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Stat-Pin': PIN },
+    body: JSON.stringify(body),
+  });
+  const j = await r.json().catch(() => ({}));
+  return Object.assign({ ok: r.ok && j.ok }, j);
+}
+
+function say(el, msg, bad) {
+  if (!el) return;
+  el.textContent = msg || '';
+  el.className = 'say' + (bad ? ' bad' : '');
+}
+
+/* ── Counting ────────────────────────────────────────────────────
+   One pass over the turn log produces every number on the page.
+   Nothing is ever entered twice: safety efficiency, fouls drawn and
+   the rest are read back out of what happened next. */
+/* Time on the table is a share of SHOTS, not of balls: every stroke you
+   hit counts, good, bad or in between. Nothing extra to enter — the turn
+   already says it. The break is one shot however many balls drop; a dry
+   break or a foul on the break ends the turn right there; otherwise each
+   ball you made was a shot, and one more shot ended the turn, unless that
+   last ball was the winner. */
+function shotsIn(t) {
+  const fouled = t.end === 'foul' || t.end === 'scratch';
+  const after = (t.balls || 0) + (t.end === 'won' ? 0 : 1);
+  if (t.brk) {
+    if (fouled || (t.brkBalls || 0) === 0) return 1;
+    return 1 + after;
+  }
+  return Math.max(1, after);
+}
+
+const blank = () => ({
+  racks: 0, balls: 0, shots: 0, innings: 0, miss: 0, foul: 0, scratch: 0,
+  safe: 0, safeGood: 0, jump: 0, kick: 0, foulsDrawn: 0, drawn: 0,
+  brk: 0, brkMade: 0, brkDry: 0, brkFoul: 0, brkBalls: 0,
+  afterBrk: 0, afterBrkOf: 0, bnr: 0, opball: 0, matches: 0, won: 0,
+});
+
+function tally(list) {
+  const me = blank(), opp = blank();
+  list.forEach(m => {
+    me.matches++; opp.matches++;
+    const r = score(m);
+    if (m.done) { if (r.me > r.opp) me.won++; else if (r.opp > r.me) opp.won++; }
+
+    (m.racks || []).forEach(rack => {
+      if (rack.winner) (rack.winner === 'me' ? me : opp).racks++;
+      const turns = rack.turns || [];
+      turns.forEach((t, i) => {
+        const s = t.who === 'me' ? me : opp;
+        const made = (t.balls || 0) + (t.brkBalls || 0);
+        s.innings++;
+        s.balls += made;
+        s.shots += shotsIn(t);
+        s.opball += t.opball || 0;
+        if (t.jump) s.jump++;
+        if (t.kick) s.kick++;
+        if (t.end === 'miss') s.miss++;
+        if (t.end === 'safe') s.safe++;
+        if (t.end === 'foul') s.foul++;
+        if (t.end === 'scratch') { s.scratch++; s.foul++; }
+
+        if (t.brk) {
+          s.brk++;
+          s.brkBalls += t.brkBalls || 0;
+          const fouled = t.end === 'foul' || t.end === 'scratch';
+          if (fouled) s.brkFoul++;
+          else if ((t.brkBalls || 0) > 0) {
+            s.brkMade++;
+            /* Of the breaks that made a ball, how often the next shot
+               went down too. */
+            s.afterBrkOf++;
+            if ((t.balls || 0) > 0) s.afterBrk++;
+          } else s.brkDry++;
+          /* Broke and ran: nobody else got to the table. */
+          if (!fouled && (t.brkBalls || 0) > 0 && t.end === 'won' && turns.length === 1) s.bnr++;
+        }
+
+        /* A safety is judged by the turn that follows it. Get to shoot
+           again — they missed, fouled, played safe back, jumped and
+           came up empty — and it worked. They make a ball, it didn't. */
+        if (t.end === 'safe') {
+          const n = turns[i + 1];
+          if (n && n.who !== t.who) {
+            if (((n.balls || 0) + (n.brkBalls || 0)) === 0) s.safeGood++;
+            if (n.end === 'foul' || n.end === 'scratch') s.foulsDrawn++;
+            if (n.jump || n.kick) s.drawn++;
+          }
+        }
+      });
+    });
+  });
+  return { me, opp };
+}
+
+const score = m => {
+  let me = 0, opp = 0;
+  (m.racks || []).forEach(r => { if (r.winner === 'me') me++; else if (r.winner === 'opp') opp++; });
+  return { me, opp };
+};
+
+const pct = (n, d) => (d > 0 ? Math.round((n / d) * 100) + '%' : '—');
+const per = (n, d) => (d > 0 ? (n / d).toFixed(1) : '—');
+const share = (a, b) => (a + b > 0 ? Math.round((a / (a + b)) * 100) + '%' : '—');
+
+/* ── Views ───────────────────────────────────────────────────── */
+function go(v, arg) { view = v; viewArg = arg || null; draw(); window.scrollTo(0, 0); }
+
+function draw() {
+  $('whoami').textContent = ME ? ME.name : 'My Stats';
+  $('topbtns').innerHTML = ME && view !== 'play'
+    ? '<button id="t-home">Matches</button>' : '';
+  if ($('t-home')) $('t-home').onclick = () => go('home');
+
+  if (!ME) return gate();
+  if (view === 'play' && M) return play();
+  if (view === 'new') return newMatch();
+  if (view === 'match') return matchPage(viewArg);
+  if (view === 'opp') return oppPage(viewArg);
+  if (view === 'event') return eventPage(viewArg);
+  home();
+}
+
+/* ── Getting in ── */
+function gate() {
+  app().innerHTML = `
+    <div class="card gate">
+      <div class="card-hd"><span class="t">My Stats</span></div>
+      <div class="pad">
+        <p style="color:var(--dim);font-size:14.5px;margin-bottom:14px">
+          Log tournament, ladder and practice matches shot by shot. What you
+          enter is yours — nobody else sees your matches.</p>
+        <label class="lab">Your name</label>
+        <div id="who-slot" style="margin-bottom:13px"></div>
+        <label class="lab">4 digit PIN</label>
+        <input type="tel" id="pin" inputmode="numeric" maxlength="4" placeholder="••••"
+               autocomplete="off" style="max-width:130px;letter-spacing:.3em;font-size:19px">
+        <div style="display:flex;gap:9px;margin-top:14px">
+          <button class="go" id="in">Sign in</button>
+          <button id="up">I'm new</button>
+        </div>
+        <div class="say" id="gsay"></div>
+      </div>
+    </div>`;
+
+  const slot = new PlayerSlot($('who-slot'), '', () => {});
+  const pick = () => (slot.value && slot.value.name) || '';
+
+  const doIt = async (action) => {
+    const name = pick();
+    const pin = $('pin').value.trim();
+    if (!name) return say($('gsay'), 'Pick your name first.', true);
+    if (!/^\d{4}$/.test(pin)) return say($('gsay'), 'The PIN is four digits.', true);
+    say($('gsay'), 'One moment…');
+    PIN = pin;
+    const d = await api({ action, name, pin });
+    if (!d.ok) { PIN = ''; return say($('gsay'), d.error || 'That did not work.', true); }
+    ME = d.player; MATCHES = d.matches || [];
+    try { localStorage.setItem(SEEN, JSON.stringify({ name: ME.name, pin })); } catch (e) {}
+    resumeDraft();
+    go(M ? 'play' : 'home');
+  };
+  $('in').onclick = () => doIt('signin');
+  $('up').onclick = () => doIt('signup');
+  $('pin').onkeydown = e => { if (e.key === 'Enter') doIt('signin'); };
+}
+
+/* ── The list ── */
+function home() {
+  const t = tally(MATCHES);
+  const byOpp = {};
+  MATCHES.forEach(m => {
+    const k = m.opp || '—';
+    const r = score(m);
+    const o = byOpp[k] || (byOpp[k] = { opp: k, n: 0, w: 0, l: 0, rm: 0, ro: 0 });
+    o.n++; o.rm += r.me; o.ro += r.opp;
+    if (m.done) { if (r.me > r.opp) o.w++; else if (r.opp > r.me) o.l++; }
+  });
+  const opps = Object.values(byOpp).sort((a, b) => b.n - a.n);
+
+  const byEv = {};
+  MATCHES.forEach(m => {
+    const k = evKey(m);
+    const r = score(m);
+    const e = byEv[k] || (byEv[k] = { key: k, name: m.event || 'No event', day: when(m),
+                                      at: m.at || 0, n: 0, w: 0, l: 0, rm: 0, ro: 0 });
+    e.n++; e.rm += r.me; e.ro += r.opp;
+    if (m.done) { if (r.me > r.opp) e.w++; else if (r.opp > r.me) e.l++; }
+  });
+  const evs = Object.values(byEv).sort((a, b) => b.at - a.at);
+
+  app().innerHTML = `
+    <div style="display:flex;gap:9px;margin-bottom:14px">
+      <button class="go" id="new" style="flex:1;padding:14px">Start a match</button>
+    </div>
+
+    ${MATCHES.length ? `<div class="card">
+      <div class="card-hd"><span class="t">Everything</span>
+        <span class="m">${t.me.matches} match${t.me.matches === 1 ? '' : 'es'}</span></div>
+      ${statLine('Matches won', t.me.won, t.opp.won, true)}
+      ${statLine('Racks won', t.me.racks, t.opp.racks)}
+      ${statLine('Balls', t.me.balls, t.opp.balls)}
+      ${statLine('Table time', share(t.me.shots, t.opp.shots), share(t.opp.shots, t.me.shots))}
+      ${statLine('Break and run', t.me.bnr, t.opp.bnr)}
+      ${statLine('Safety efficiency', pct(t.me.safeGood, t.me.safe), pct(t.opp.safeGood, t.opp.safe))}
+      ${statLine('Balls per inning', per(t.me.balls, t.me.innings), per(t.opp.balls, t.opp.innings))}
+      ${statLine('Shooting', pct(t.me.balls, t.me.shots), pct(t.opp.balls, t.opp.shots))}
+    </div>` : ''}
+
+    ${evs.length ? `<div class="card">
+      <div class="card-hd"><span class="t">By event</span><span class="m">${evs.length}</span></div>
+      <div class="mlist">${evs.map(e => `<div class="ml" data-ev="${esc2(e.key)}">
+        <span class="d">${e.w}&ndash;${e.l}</span>
+        <span class="o">${esc2(e.name)}</span>
+        <span class="s">${e.rm}&ndash;${e.ro}</span>
+        <span class="sub">${esc2(e.day)} &middot; ${e.n} match${e.n === 1 ? '' : 'es'}</span>
+      </div>`).join('')}</div>
+    </div>` : ''}
+
+    ${opps.length ? `<div class="card">
+      <div class="card-hd"><span class="t">By opponent</span><span class="m">${opps.length}</span></div>
+      <div class="mlist">${opps.map(o => `<div class="ml" data-opp="${esc2(o.opp)}">
+        <span class="d">${o.w}&ndash;${o.l}</span>
+        <span class="o">${esc2(o.opp)}</span>
+        <span class="s">${o.rm}&ndash;${o.ro}</span>
+        <span class="sub">${o.n} match${o.n === 1 ? '' : 'es'} &middot; racks ${o.rm}&ndash;${o.ro}</span>
+      </div>`).join('')}</div>
+    </div>` : ''}
+
+    <div class="card">
+      <div class="card-hd"><span class="t">Matches</span><span class="m">${MATCHES.length}</span></div>
+      ${MATCHES.length ? `<div class="mlist">${MATCHES.map(m => {
+        const r = score(m);
+        const win = m.done && r.me > r.opp, lose = m.done && r.opp > r.me;
+        return `<div class="ml" data-id="${esc2(m.id)}">
+          <span class="d">${esc2(when(m))}</span>
+          <span class="o">${esc2(m.opp || '—')}</span>
+          <span class="s ${win ? 'w' : lose ? 'l' : ''}">${r.me}&ndash;${r.opp}</span>
+          <span class="sub">${esc2(m.event || kindName(m.kind))}${
+            m.where ? ' &middot; ' + esc2(m.where) : ''}${m.done ? '' : ' &middot; unfinished'}</span>
+        </div>`;
+      }).join('')}</div>` : '<div class="quiet">Nothing logged yet. Start a match.</div>'}
+    </div>
+
+    ${MATCHES.length ? `<div style="text-align:center;padding:4px 0 10px">
+      <button class="bad" id="wipe">Clear every match</button>
+      <div class="say" id="hsay"></div>
+    </div>` : ''}`;
+
+  $('new').onclick = () => go('new');
+  app().querySelectorAll('[data-id]').forEach(el =>
+    el.onclick = () => go('match', el.dataset.id));
+  app().querySelectorAll('[data-opp]').forEach(el =>
+    el.onclick = () => go('opp', el.dataset.opp));
+  app().querySelectorAll('[data-ev]').forEach(el =>
+    el.onclick = () => go('event', el.dataset.ev));
+  if ($('wipe')) $('wipe').onclick = async () => {
+    if (!confirm(`Delete all ${MATCHES.length} matches? This cannot be undone.`)) return;
+    const d = await api({ action: 'wipe', who: ME.key });
+    if (!d.ok) return say($('hsay'), d.error || 'Could not clear them.', true);
+    MATCHES = []; M = null; clearDraft(); go('home');
+  };
+}
+
+const kindName = k => (KINDS.find(x => x[0] === k) || [0, 'Other'])[1];
+/* You play several matches in one event, so the next one starts where the
+   last one left off — same event, same day, same room. */
+const last = () => MATCHES[0] || {};
+const lastEvent = () => last().event || '';
+const lastWhere = () => last().where || '';
+const lastKind = () => last().kind || '';
+const lastDate = () => {
+  const t = new Date().toLocaleDateString('en-CA');
+  return last().date === t ? t : '';
+};
+const recentEvents = () => {
+  const seen = [];
+  MATCHES.forEach(m => { if (m.event && !seen.includes(m.event)) seen.push(m.event); });
+  return seen.slice(0, 5);
+};
+const evKey = m => (m.event || '') + '|' + (m.date || '');
+const evLabel = m => (m.event || 'No event') + ' · ' + when(m);
+const when = m => {
+  const s = m.date || new Date(m.at).toISOString().slice(0, 10);
+  const p = s.split('-').map(Number);
+  if (p.length !== 3) return s;
+  return new Date(p[0], p[1] - 1, p[2]).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+};
+
+/* ── Setting one up ── */
+function newMatch() {
+  const today = new Date().toLocaleDateString('en-CA');
+  app().innerHTML = `
+    <div class="card">
+      <div class="card-hd"><span class="t">New match</span></div>
+      <div class="pad">
+        <label class="lab">Opponent</label>
+        <div id="opp-slot" style="margin-bottom:13px"></div>
+        <label class="lab">Event</label>
+        <input type="text" id="event" placeholder="Evanston 8 Ball" value="${esc2(lastEvent())}">
+        ${recentEvents().length ? `<div class="chips" id="evchips" style="margin:7px 0 13px">
+          ${recentEvents().map(e => `<span class="chip" data-ev="${esc2(e)}">${esc2(e)}</span>`).join('')}
+        </div>` : '<div style="height:13px"></div>'}
+        <div class="row two">
+          <div><label class="lab">Date</label><input type="date" id="date" value="${esc2(lastDate() || today)}"></div>
+          <div><label class="lab">Where</label><input type="text" id="where" placeholder="Stock Exchange"
+               value="${esc2(lastWhere())}"></div>
+        </div>
+        <label class="lab">What is it</label>
+        <div class="chips" id="kinds" style="margin-bottom:14px">
+          ${KINDS.map((k, i) => `<span class="chip${i === 0 ? ' on' : ''}" data-k="${k[0]}">${k[1]}</span>`).join('')}
+        </div>
+        <div class="row two">
+          <div><label class="lab">You race to</label><input type="number" id="rme" value="5" min="1" max="50"></div>
+          <div><label class="lab">They race to</label><input type="number" id="ropp" value="5" min="1" max="50"></div>
+        </div>
+        <label class="lab">Who breaks first</label>
+        <div class="chips" id="firstbrk" style="margin-bottom:16px">
+          <span class="chip on" data-b="me">Me</span><span class="chip" data-b="opp">Them</span>
+        </div>
+        <div style="display:flex;gap:9px">
+          <button class="go" id="start">Start</button>
+          <button id="cancel">Back</button>
+        </div>
+        <div class="say" id="nsay"></div>
+      </div>
+    </div>`;
+
+  const slot = new PlayerSlot($('opp-slot'), '', () => {});
+  let kind = lastKind() || 'tournament', firstBrk = 'me';
+  if ($('evchips')) $('evchips').querySelectorAll('.chip').forEach(c =>
+    c.onclick = () => { $('event').value = c.dataset.ev; });
+  const kc = $('kinds').querySelector(`.chip[data-k="${kind}"]`);
+  if (kc) { $('kinds').querySelectorAll('.chip').forEach(x => x.classList.remove('on')); kc.classList.add('on'); }
+  chipGroup('kinds', 'k', v => kind = v);
+  chipGroup('firstbrk', 'b', v => firstBrk = v);
+
+  $('cancel').onclick = () => go('home');
+  $('start').onclick = () => {
+    const o = slot.value;
+    if (!o || !o.name) return say($('nsay'), 'Pick who you are playing.', true);
+    M = {
+      id: 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      at: Date.now(), date: $('date').value || today,
+      opp: o.name, oppRating: o.rating || 0,
+      event: $('event').value.trim(),
+      where: $('where').value.trim(), kind,
+      raceMe: parseInt($('rme').value, 10) || 5,
+      raceOpp: parseInt($('ropp').value, 10) || 5,
+      racks: [{ breaker: firstBrk, turns: [], winner: null }],
+      done: false,
+    };
+    keep();
+    go('play');
+  };
+}
+
+function chipGroup(id, attr, onPick) {
+  const box = $(id);
+  box.querySelectorAll('.chip').forEach(c => c.onclick = () => {
+    box.querySelectorAll('.chip').forEach(x => x.classList.remove('on'));
+    c.classList.add('on');
+    onPick(c.dataset[attr]);
+  });
+}
+
+/* ── Playing ─────────────────────────────────────────────────────
+   Two taps a turn. Balls, then how it ended. Tap an ending without a
+   number and it counts as none, which is the common case. */
+const rackNow = () => M.racks[M.racks.length - 1];
+
+function whoseTurn() {
+  const r = rackNow();
+  if (!r.turns.length) return r.breaker;
+  const last = r.turns[r.turns.length - 1];
+  return last.who === 'me' ? 'opp' : 'me';
+}
+
+function play() {
+  const r = rackNow();
+  const turn = whoseTurn();
+  const onBreak = r.turns.length === 0;
+  const s = score(M);
+  const over = M.done;
+  const nm = n => esc2(n);
+
+  app().innerHTML = `
+    <div class="card" style="margin-bottom:11px">
+      <div class="score">
+        <div class="side"><span class="n ${s.me > s.opp ? 'w' : ''}">${s.me}</span>
+          <span class="nm">You</span></div>
+        <div class="mid">RACE<br>${M.raceMe}&ndash;${M.raceOpp}</div>
+        <div class="side r"><span class="nm r">${nm(M.opp)}</span>
+          <span class="n ${s.opp > s.me ? 'l' : ''}">${s.opp}</span></div>
+      </div>
+
+      ${over ? `<div class="pad" style="text-align:center">
+          <div style="font-family:'Alfa Slab One',Georgia,serif;font-size:26px;margin-bottom:4px"
+            class="${s.me > s.opp ? 'w' : 'l'}">${s.me > s.opp ? 'You win' : nm(M.opp) + ' wins'}</div>
+          <div style="color:var(--dim);font-size:14px;margin-bottom:14px">${M.racks.length} racks</div>
+          <div style="display:flex;gap:9px;justify-content:center;flex-wrap:wrap">
+            <button class="go" id="seestats">See the stats</button>
+            <button id="unfinish">Not done yet</button>
+          </div>
+          <div class="say" id="psay"></div>
+        </div>`
+      : `
+      ${M.event ? `<div class="rackbar evbar">${esc2(M.event)}${
+        M.where ? ' &middot; ' + esc2(M.where) : ''}</div>` : ''}
+      <div class="rackbar">
+        Rack <b>${M.racks.length}</b> &middot;
+        <b>${r.breaker === 'me' ? 'you' : nm(M.opp)}</b> broke
+        <button class="sw" id="swapbrk" style="padding:5px 9px;font-size:10px">Swap</button>
+      </div>
+
+      <div class="turnof">
+        <div class="sub">${onBreak ? 'Breaking' : 'At the table'}</div>
+        <div class="who ${turn === 'opp' ? 'opp' : ''}">${turn === 'me' ? 'You' : nm(M.opp)}</div>
+      </div>
+
+      ${onBreak ? `<div class="pick">
+        <label class="lab">On the break</label>
+        <div class="nums" id="brkrow">
+          ${[0, 1, 2, 3, 4].map(n => `<button class="num${pendBreak === n ? ' on' : ''}"
+            data-b="${n}">${n === 4 ? '4+' : n}</button>`).join('')}
+        </div></div>` : ''}
+
+      <div class="pick">
+        <label class="lab">${onBreak ? 'Then made' : 'Balls made'}</label>
+        <div class="nums">
+          ${[0, 1, 2, 3, 4].map(n => `<button class="num${pendBalls === n ? ' on' : ''}"
+            data-n="${n}">${n}</button>`).join('')}
+        </div>
+        <div class="nums" style="margin-top:7px">
+          ${[5, 6, 7, 8, 9].map(n => `<button class="num${pendBalls === n ? ' on' : ''}"
+            data-n="${n}">${n}</button>`).join('')}
+        </div>
+      </div>
+
+      <div class="ends">
+        <button class="end" data-e="miss">Miss</button>
+        <button class="end safe" data-e="safe">Safe</button>
+        <button class="end foul" data-e="foul">Foul</button>
+        <button class="end scratch" data-e="scratch">Scratch</button>
+        <button class="end won" data-e="won">Won the rack</button>
+      </div>
+
+      <div class="extras">
+        <span class="chip" id="x-jump">Jump</span>
+        <span class="chip" id="x-kick">Kick</span>
+        <span class="chip" id="x-opball">Their ball</span>
+        <button class="sp" id="undo">Undo</button>
+      </div>`}
+    </div>
+
+    <div class="card">
+      <div class="card-hd"><span class="t">This rack</span>
+        <span class="m">${r.turns.length} turn${r.turns.length === 1 ? '' : 's'}</span></div>
+      <div class="tape">${r.turns.length
+        ? r.turns.map(t => `<div><b>${t.who === 'me' ? 'You' : nm(M.opp)}</b> &middot; ${
+            t.brk ? 'break ' + (t.brkBalls || 0) + ', then ' : ''}${t.balls} ball${
+            t.balls === 1 ? '' : 's'} &middot; ${t.end}${t.jump ? ' &middot; jump' : ''}${
+            t.kick ? ' &middot; kick' : ''}${t.opball ? ' &middot; +' + t.opball + ' of theirs' : ''}</div>`).join('')
+        : '<div style="border:none;color:var(--faint)">Nothing yet.</div>'}</div>
+    </div>
+
+    <div style="display:flex;gap:9px">
+      <button id="quit">Save and close</button>
+      ${over ? '' : '<button class="bad" id="scrap" style="margin-left:auto">Scrap it</button>'}
+    </div>
+    <div class="say" id="psay2"></div>`;
+
+  if (over) {
+    $('seestats').onclick = () => { const id = M.id; M = null; clearDraft(); go('match', id); };
+    $('unfinish').onclick = () => { M.done = false; keep(); push(); draw(); };
+  } else {
+    let jump = false, kick = false, opball = 0;
+    const tog = (id, get, set) => {
+      const el = $(id);
+      el.onclick = () => { set(!get()); el.classList.toggle('on', get()); };
+    };
+    tog('x-jump', () => jump, v => jump = v);
+    tog('x-kick', () => kick, v => kick = v);
+    $('x-opball').onclick = () => {
+      opball = opball ? 0 : 1;
+      $('x-opball').classList.toggle('on', !!opball);
+      $('x-opball').textContent = opball ? 'Their ball ×1' : 'Their ball';
+    };
+
+    app().querySelectorAll('[data-b]').forEach(b => b.onclick = () => {
+      pendBreak = +b.dataset.b;
+      app().querySelectorAll('[data-b]').forEach(x => x.classList.toggle('on', x === b));
+    });
+    app().querySelectorAll('[data-n]').forEach(b => b.onclick = () => {
+      pendBalls = +b.dataset.n;
+      app().querySelectorAll('[data-n]').forEach(x => x.classList.toggle('on', x === b));
+    });
+    app().querySelectorAll('[data-e]').forEach(b => b.onclick = () =>
+      commit(b.dataset.e, { jump, kick, opball }));
+
+    $('swapbrk').onclick = () => {
+      if (r.turns.length) return say($('psay2'), 'Undo the first turn before changing the break.', true);
+      r.breaker = r.breaker === 'me' ? 'opp' : 'me';
+      keep(); draw();
+    };
+    $('undo').onclick = undo;
+    $('scrap').onclick = () => {
+      if (!confirm('Throw this match away? Nothing is saved.')) return;
+      const id = M.id; M = null; clearDraft();
+      api({ action: 'delete', who: ME.key, id }).catch(() => {});
+      MATCHES = MATCHES.filter(x => x.id !== id);
+      go('home');
+    };
+  }
+  $('quit').onclick = async () => { await push(); M = null; clearDraft(); go('home'); };
+}
+
+function commit(end, flags) {
+  const r = rackNow();
+  const onBreak = r.turns.length === 0;
+  r.turns.push({
+    who: whoseTurn(),
+    balls: pendBalls == null ? 0 : pendBalls,
+    end,
+    brk: onBreak,
+    brkBalls: onBreak ? (pendBreak == null ? 0 : pendBreak) : 0,
+    jump: !!flags.jump, kick: !!flags.kick, opball: flags.opball || 0,
+    at: Date.now(),
+  });
+  pendBalls = null; pendBreak = null;
+
+  if (end === 'won') {
+    r.winner = r.turns[r.turns.length - 1].who;
+    const s = score(M);
+    if (s.me >= M.raceMe || s.opp >= M.raceOpp) M.done = true;
+    /* Winner breaks the next one. One tap on Swap if your room
+       alternates instead. */
+    else M.racks.push({ breaker: r.winner, turns: [], winner: null });
+  }
+  keep();
+  push();
+  draw();
+}
+
+function undo() {
+  const r = rackNow();
+  if (!r.turns.length) {
+    /* Back into the rack before this one. */
+    if (M.racks.length < 2) return;
+    M.racks.pop();
+    const p = M.racks[M.racks.length - 1];
+    p.winner = null;
+    p.turns.pop();
+    M.done = false;
+  } else {
+    r.turns.pop();
+    r.winner = null;
+    M.done = false;
+  }
+  pendBalls = null; pendBreak = null;
+  keep(); push(); draw();
+}
+
+/* ── Keeping it ─────────────────────────────────────────────────
+   Straight to the server, and a copy in the phone so a dropped tab
+   or a dead battery mid-rack doesn't cost the match. */
+function keep() {
+  try { localStorage.setItem(DRAFT, JSON.stringify(M)); } catch (e) {}
+}
+function clearDraft() { try { localStorage.removeItem(DRAFT); } catch (e) {} }
+function resumeDraft() {
+  try {
+    const d = JSON.parse(localStorage.getItem(DRAFT));
+    if (d && d.id && !d.done) M = d;
+  } catch (e) {}
+}
+
+let pushTimer = null;
+function push() {
+  if (!M || !ME) return Promise.resolve();
+  clearTimeout(pushTimer);
+  return new Promise(res => {
+    pushTimer = setTimeout(async () => {
+      const d = await api({ action: 'save', who: ME.key, match: M }).catch(() => ({ ok: false }));
+      if (d.ok) {
+        const i = MATCHES.findIndex(x => x.id === M.id);
+        const copy = JSON.parse(JSON.stringify(M));
+        if (i >= 0) MATCHES[i] = copy; else MATCHES.unshift(copy);
+      } else say($('psay2'), 'Saved on this phone — the server did not answer.', true);
+      res(d);
+    }, 400);
+  });
+}
+
+/* ── The stats pages ─────────────────────────────────────────── */
+function statLine(label, l, r, big) {
+  const n = v => (typeof v === 'number' ? v : v);
+  const better = typeof l === 'number' && typeof r === 'number' && l !== r
+    ? (l > r ? 'l' : 'r') : '';
+  return `<div class="st${big ? ' big' : ''}">
+    <div class="l ${better === 'l' ? 'win' : better === 'r' ? 'lose' : ''}">${n(l)}</div>
+    <div class="c">${label}</div>
+    <div class="r ${better === 'r' ? 'win' : better === 'l' ? 'lose' : ''}">${n(r)}</div>
+  </div>`;
+}
+
+function statBlock(t, title, meta, head) {
+  const { me, opp } = t;
+  return `<div class="card">
+    <div class="card-hd"><span class="t">${title}</span><span class="m">${meta || ''}</span></div>
+    ${head || ''}
+    <div class="sect">Overview</div>
+    ${statLine('Racks', me.racks, opp.racks, true)}
+    ${statLine('Table time', share(me.shots, opp.shots), share(opp.shots, me.shots))}
+    ${statLine('Shots taken', me.shots, opp.shots)}
+    ${statLine('Balls pocketed', me.balls, opp.balls)}
+    ${statLine('Ball share', share(me.balls, opp.balls), share(opp.balls, me.balls))}
+    ${statLine('Break and run', me.bnr, opp.bnr)}
+    ${statLine('Innings', me.innings, opp.innings)}
+    <div class="sect">Break</div>
+    ${statLine('Break success', `${me.brkMade}/${me.brk} ${pct(me.brkMade, me.brk)}`,
+                                `${opp.brkMade}/${opp.brk} ${pct(opp.brkMade, opp.brk)}`)}
+    ${statLine('Dry break', me.brkDry, opp.brkDry)}
+    ${statLine('Foul on break', me.brkFoul, opp.brkFoul)}
+    ${statLine('Avg balls on break', per(me.brkBalls, me.brk), per(opp.brkBalls, opp.brk))}
+    ${statLine('Pocketed after break', `${me.afterBrk}/${me.afterBrkOf} ${pct(me.afterBrk, me.afterBrkOf)}`,
+                                       `${opp.afterBrk}/${opp.afterBrkOf} ${pct(opp.afterBrk, opp.afterBrkOf)}`)}
+    <div class="sect">Offense</div>
+    ${statLine('Missed shots', me.miss, opp.miss)}
+    ${statLine('Fouls', me.foul, opp.foul)}
+    ${statLine('Scratches', me.scratch, opp.scratch)}
+    ${statLine('Balls per inning', per(me.balls, me.innings), per(opp.balls, opp.innings))}
+    ${statLine('Shots made', `${me.balls}/${me.shots} ${pct(me.balls, me.shots)}`,
+                             `${opp.balls}/${opp.shots} ${pct(opp.balls, opp.shots)}`)}
+    ${statLine('Jumps', me.jump, opp.jump)}
+    ${statLine('Kicks', me.kick, opp.kick)}
+    <div class="sect">Defense</div>
+    ${statLine('Safety efficiency', `${me.safeGood}/${me.safe} ${pct(me.safeGood, me.safe)}`,
+                                    `${opp.safeGood}/${opp.safe} ${pct(opp.safeGood, opp.safe)}`)}
+    ${statLine('Fouls drawn', me.foulsDrawn, opp.foulsDrawn)}
+    ${statLine('Jump / kick drawn', me.drawn, opp.drawn)}
+    ${(me.opball || opp.opball) ? statLine('Their ball by accident', me.opball, opp.opball) : ''}
+  </div>`;
+}
+
+function matchPage(id) {
+  const m = MATCHES.find(x => x.id === id);
+  if (!m) { go('home'); return; }
+  const s = score(m);
+  const t = tally([m]);
+  const win = m.done && s.me > s.opp;
+
+  const head = `<div class="st big" style="border-top:none">
+      <div class="l ${win ? 'win' : ''}">${s.me}</div>
+      <div class="c">Score<div class="sm">${esc2(m.opp)}</div></div>
+      <div class="r ${m.done && !win ? 'win' : ''}">${s.opp}</div>
+    </div>`;
+
+  app().innerHTML =
+    statBlock(t, (m.event || kindName(m.kind)) + ' · ' + when(m),
+      (m.where || kindName(m.kind)) + (m.done ? '' : ' · unfinished'), head) +
+    `<div style="display:flex;gap:9px">
+      <button id="back">Matches</button>
+      ${m.done ? '' : '<button class="go" id="resume">Carry on</button>'}
+      <button class="bad" id="del" style="margin-left:auto">Delete</button>
+    </div><div class="say" id="msay"></div>`;
+
+  $('back').onclick = () => go('home');
+  if ($('resume')) $('resume').onclick = () => { M = JSON.parse(JSON.stringify(m)); keep(); go('play'); };
+  $('del').onclick = async () => {
+    if (!confirm('Delete this match for good?')) return;
+    const d = await api({ action: 'delete', who: ME.key, id: m.id });
+    if (!d.ok) return say($('msay'), d.error || 'Could not delete it.', true);
+    MATCHES = MATCHES.filter(x => x.id !== m.id);
+    go('home');
+  };
+}
+
+function oppPage(name) {
+  const list = MATCHES.filter(m => (m.opp || '—') === name);
+  const t = tally(list);
+  app().innerHTML =
+    statBlock(t, name, `${list.length} match${list.length === 1 ? '' : 'es'}`,
+      `<div class="st big" style="border-top:none">
+        <div class="l ${t.me.won > t.opp.won ? 'win' : ''}">${t.me.won}</div>
+        <div class="c">Matches won</div>
+        <div class="r ${t.opp.won > t.me.won ? 'win' : ''}">${t.opp.won}</div>
+      </div>`) +
+    `<div class="card"><div class="card-hd"><span class="t">Every match</span></div>
+      <div class="mlist">${list.map(m => {
+        const r = score(m);
+        return `<div class="ml" data-id="${esc2(m.id)}">
+          <span class="d">${esc2(when(m))}</span>
+          <span class="o">${esc2(kindName(m.kind))}</span>
+          <span class="s ${m.done && r.me > r.opp ? 'w' : m.done ? 'l' : ''}">${r.me}&ndash;${r.opp}</span>
+          <span class="sub">${esc2(m.where || '')}</span></div>`;
+      }).join('')}</div></div>
+    <button id="back">Matches</button>`;
+  $('back').onclick = () => go('home');
+  app().querySelectorAll('[data-id]').forEach(el => el.onclick = () => go('match', el.dataset.id));
+}
+
+function eventPage(key) {
+  const list = MATCHES.filter(m => evKey(m) === key);
+  if (!list.length) { go('home'); return; }
+  const t = tally(list);
+  const name = list[0].event || 'No event';
+  app().innerHTML =
+    statBlock(t, name, when(list[0]) + ' · ' + list.length + ' match' + (list.length === 1 ? '' : 'es'),
+      `<div class="st big" style="border-top:none">
+        <div class="l ${t.me.won > t.opp.won ? 'win' : ''}">${t.me.won}</div>
+        <div class="c">Matches won</div>
+        <div class="r ${t.opp.won > t.me.won ? 'win' : ''}">${t.opp.won}</div>
+      </div>`) +
+    `<div class="card"><div class="card-hd"><span class="t">Every match</span></div>
+      <div class="mlist">${list.map(m => {
+        const r = score(m);
+        return `<div class="ml" data-id="${esc2(m.id)}">
+          <span class="d">${esc2(kindName(m.kind))}</span>
+          <span class="o">${esc2(m.opp || '—')}</span>
+          <span class="s ${m.done && r.me > r.opp ? 'w' : m.done ? 'l' : ''}">${r.me}&ndash;${r.opp}</span>
+          <span class="sub">${esc2(m.where || '')}</span></div>`;
+      }).join('')}</div></div>
+    <button id="back">Matches</button>`;
+  $('back').onclick = () => go('home');
+  app().querySelectorAll('[data-id]').forEach(el => el.onclick = () => go('match', el.dataset.id));
+}
+
+/* ── Start ───────────────────────────────────────────────────── */
+(async function boot() {
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(SEEN)); } catch (e) {}
+  if (saved && saved.name && saved.pin) {
+    PIN = saved.pin;
+    const d = await api({ action: 'signin', name: saved.name, pin: saved.pin });
+    if (d.ok) { ME = d.player; MATCHES = d.matches || []; resumeDraft(); }
+    else PIN = '';
+  }
+  go(ME ? (M ? 'play' : 'home') : 'gate');
+})();
+})();
+</script>
+</body>
+</html>
