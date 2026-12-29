@@ -55,10 +55,11 @@ button:disabled { opacity: .4; cursor: default; }
 
 .card { background: var(--night-2); border: 1px solid var(--edge); border-radius: 9px;
   margin-bottom: 14px; overflow: hidden; }
-.card-hd { display: flex; align-items: center; gap: 10px; padding: 12px 15px;
-  background: rgba(0,0,0,.26); border-bottom: 1px solid var(--edge); }
+.card-hd { display: flex; align-items: center; gap: 4px 10px; flex-wrap: wrap;
+  padding: 12px 15px; background: rgba(0,0,0,.26); border-bottom: 1px solid var(--edge); }
 .card-hd .t { font-family: 'Space Mono', monospace; font-size: 11.5px; font-weight: 700;
-  letter-spacing: .13em; text-transform: uppercase; color: var(--brass); margin-right: auto; }
+  letter-spacing: .13em; text-transform: uppercase; color: var(--brass); margin-right: auto;
+  min-width: 0; overflow-wrap: anywhere; }
 .card-hd .m { font-size: 12.5px; color: var(--dim); }
 .card-hd .clock { font-family: 'Space Mono', monospace; font-size: 12.5px; font-weight: 700;
   color: var(--brass); padding-left: 10px; border-left: 1px solid var(--edge); }
@@ -206,7 +207,7 @@ input:focus, select:focus { outline: none; border-color: rgba(212,161,60,.6); }
 <div class="top"><div class="top-in">
   <span class="me" id="whoami">My Stats</span>
   <span id="topbtns"></span>
-  <span class="mono" style="font-size:10px;color:var(--faint);letter-spacing:.1em">v1.05</span>
+  <span class="mono" style="font-size:10px;color:var(--faint);letter-spacing:.1em">v1.06</span>
 </div></div>
 
 <div class="wrap" id="app"></div>
@@ -495,7 +496,7 @@ function home() {
     ${MATCHES.length ? `<div class="card">
       <div class="card-hd"><span class="t">Everything</span>
         <span class="m">${t.me.matches} match${t.me.matches === 1 ? '' : 'es'}</span></div>
-      ${statLine('Matches won', t.me.won, t.opp.won, { big: true })}
+      ${statLine('Matches won', t.me.won, t.opp.won, { big: true, score: true })}
       ${statLine('Racks won', t.me.racks, t.opp.racks)}
       ${statLine('Balls', t.me.balls, t.opp.balls)}
       ${statLine('Table time', share(t.me.shots, t.opp.shots), share(t.opp.shots, t.me.shots))}
@@ -932,71 +933,63 @@ function statVal(v) {
   return m ? parseFloat(m[0]) : null;
 }
 
-/* Which way a stat runs. 'high': more is better, the default. 'low': fewer
-   is better — misses, fouls, scratches. 'none': neither, so no colour at
-   all, for plain counts like innings or how often somebody jumped. */
+/* Only the score is coloured. Every other figure is plain, because a page
+   where forty numbers are each arguing green or red is a page nobody can
+   read — and half of them are counts where neither way is better anyway. */
 function statLine(label, l, r, opt) {
   const o = typeof opt === 'boolean' ? { big: opt } : (opt || {});
-  const dir = o.dir || 'high';
-  const a = statVal(l), b = statVal(r);
-  let win = '', lose = '';
-  if (dir !== 'none') {
-    if (a != null && b != null && a !== b) {
-      const mine = dir === 'low' ? a < b : a > b;
-      win = mine ? 'l' : 'r';
-      lose = mine ? 'r' : 'l';
-    } else if (dir === 'high' && a != null && b == null) win = 'l';
-      else if (dir === 'high' && b != null && a == null) win = 'r';
-    /* A dash is never marked down: they just had no occasion for it. */
+  let a = '', b = '';
+  if (o.score) {
+    const x = statVal(l), y = statVal(r);
+    if (x != null && y != null && x !== y) { a = x > y ? 'win' : 'lose'; b = y > x ? 'win' : 'lose'; }
   }
-  const cls = side => (win === side ? 'win' : lose === side ? 'lose' : '');
   return `<div class="st${o.big ? ' big' : ''}">
-    <div class="cl ${cls('l')}">${l}</div>
+    <div class="cl ${a}">${l}</div>
     <div class="c">${label}</div>
-    <div class="cr ${cls('r')}">${r}</div>
+    <div class="cr ${b}">${r}</div>
   </div>`;
 }
 
-function statBlock(t, title, meta, head, ms) {
+function statBlock(t, title, meta, head, ms, showRacks) {
   const { me, opp } = t;
   return `<div class="card">
     <div class="card-hd"><span class="t">${title}</span><span class="m">${meta || ''}</span>${
       ms ? `<span class="clock">${hms(ms)}</span>` : ''}</div>
     ${head || ''}
     <div class="sect">Overview</div>
-    ${statLine('Racks', me.racks, opp.racks, { big: true })}
+    ${showRacks ? statLine('Racks', me.racks, opp.racks) : ''}
     ${statLine('Table time', share(me.shots, opp.shots), share(opp.shots, me.shots))}
     ${statLine('Overall performance', pop(me, opp), pop(opp, me))}
     ${statLine('Break and run', me.bnr, opp.bnr)}
     ${statLine('Table run', me.trun, opp.trun)}
-    ${statLine('Shots taken', me.shots, opp.shots, { dir: 'none' })}
+    ${statLine('Shots taken', me.shots, opp.shots)}
     ${statLine('Ball share', share(me.balls, opp.balls), share(opp.balls, me.balls))}
-    ${statLine('Innings', me.innings, opp.innings, { dir: 'none' })}
+    ${statLine('Innings', me.innings, opp.innings)}
     <div class="sect">Break</div>
     ${statLine('Break success', `${me.brkMade}/${me.brk} ${pct(me.brkMade, me.brk)}`,
                                 `${opp.brkMade}/${opp.brk} ${pct(opp.brkMade, opp.brk)}`)}
-    ${statLine('Dry break', me.brkDry, opp.brkDry, { dir: 'low' })}
-    ${statLine('Foul on break', me.brkFoul, opp.brkFoul, { dir: 'low' })}
+    ${statLine('Dry break', me.brkDry, opp.brkDry)}
+    ${statLine('Foul on break', me.brkFoul, opp.brkFoul)}
     ${statLine('Avg balls pocketed', per(me.brkBalls, me.brk), per(opp.brkBalls, opp.brk))}
     ${statLine('Pocketed after break', `${me.afterBrk}/${me.afterBrkOf} ${pct(me.afterBrk, me.afterBrkOf)}`,
                                        `${opp.afterBrk}/${opp.afterBrkOf} ${pct(opp.afterBrk, opp.afterBrkOf)}`)}
     <div class="sect">Offense</div>
-    ${statLine('Fouls', me.foul, opp.foul, { dir: 'low' })}
-    ${statLine('Missed shots', me.miss, opp.miss, { dir: 'low' })}
+    ${statLine('Fouls', me.foul, opp.foul)}
+    ${statLine('Missed shots', me.miss, opp.miss)}
     ${statLine('Balls pocketed', me.balls, opp.balls)}
     ${statLine('Balls pocketed per inning', per(me.balls, me.innings), per(opp.balls, opp.innings))}
-    ${statLine('Scratches', me.scratch, opp.scratch, { dir: 'low' })}
-    ${(me.lost8 || opp.lost8) ? statLine('Lost on the 8', me.lost8, opp.lost8, { dir: 'low' }) : ''}
+    ${statLine('Scratches', me.scratch, opp.scratch)}
+    ${(me.lost8 || opp.lost8) ? statLine('Lost on the 8', me.lost8, opp.lost8) : ''}
     ${statLine('Shots made', `${me.balls}/${me.shots} ${pct(me.balls, me.shots)}`,
                              `${opp.balls}/${opp.shots} ${pct(opp.balls, opp.shots)}`)}
-    ${statLine('Jumps', me.jump, opp.jump, { dir: 'none' })}
-    ${statLine('Kicks', me.kick, opp.kick, { dir: 'none' })}
+    ${statLine('Jumps', me.jump, opp.jump)}
+    ${statLine('Kicks', me.kick, opp.kick)}
     <div class="sect">Defense</div>
     ${statLine('Safety efficiency', `${me.safeGood}/${me.safe} ${pct(me.safeGood, me.safe)}`,
                                     `${opp.safeGood}/${opp.safe} ${pct(opp.safeGood, opp.safe)}`)}
     ${statLine('Fouls drawn', me.foulsDrawn, opp.foulsDrawn)}
     ${statLine('Jump / kick drawn', me.drawn, opp.drawn)}
-    ${(me.opball || opp.opball) ? statLine('Their ball by accident', me.opball, opp.opball, { dir: 'low' }) : ''}
+    ${(me.opball || opp.opball) ? statLine('Their ball by accident', me.opball, opp.opball) : ''}
   </div>`;
 }
 
@@ -1057,7 +1050,7 @@ function oppPage(name) {
         <div class="cl ${t.me.won > t.opp.won ? 'win' : ''}">${t.me.won}</div>
         <div class="c">Matches won</div>
         <div class="cr ${t.opp.won > t.me.won ? 'win' : ''}">${t.opp.won}</div>
-      </div>`, elapsed(list)) +
+      </div>`, elapsed(list), true) +
     `<div class="card"><div class="card-hd"><span class="t">Every match</span></div>
       <div class="mlist">${list.map(m => {
         const r = score(m);
@@ -1083,7 +1076,7 @@ function eventPage(key) {
         <div class="cl ${t.me.won > t.opp.won ? 'win' : ''}">${t.me.won}</div>
         <div class="c">Matches won</div>
         <div class="cr ${t.opp.won > t.me.won ? 'win' : ''}">${t.opp.won}</div>
-      </div>`, elapsed(list)) +
+      </div>`, elapsed(list), true) +
     `<div class="card"><div class="card-hd"><span class="t">Every match</span></div>
       <div class="mlist">${list.map(m => {
         const r = score(m);
