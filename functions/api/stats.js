@@ -85,10 +85,22 @@ function cleanTurn(t) {
     end: ENDS.includes(t && t.end) ? t.end : 'miss',
     brk: !!(t && t.brk),
     brkBalls: num(t && t.brkBalls, 0, 15),
-    jump: num(t && t.jump, 0, 10),    /* more than one jump a turn happens */
-    noscratch: !!(t && t.noscratch),
-    run: !!(t && t.run),               /* cleared the table in one visit */   /* lost the 8 without the cue ball going in */
+    /* Jumps and kicks, split by whether the hit was legal. A bare jump or
+       kick is an older row that carries no verdict. */
+    jMake: num(t && t.jMake, 0, 10),   /* jumped and the ball dropped */
+    jHit: num(t && t.jHit, 0, 10),     /* legal hit, nothing dropped */
+    jFoul: num(t && t.jFoul, 0, 10),   /* missed it */
+    kMake: num(t && t.kMake, 0, 10),
+    kHit: num(t && t.kHit, 0, 10),
+    kFoul: num(t && t.kFoul, 0, 10),
+    jumpOk: num(t && t.jumpOk, 0, 10),
+    jumpBad: num(t && t.jumpBad, 0, 10),
+    kickOk: num(t && t.kickOk, 0, 10),
+    kickBad: num(t && t.kickBad, 0, 10),
+    jump: num(t && t.jump, 0, 10),
     kick: num(t && t.kick, 0, 10),
+    noscratch: !!(t && t.noscratch),   /* lost the 8, cue ball stayed up */
+    run: !!(t && t.run),               /* cleared the table in one visit */
     opball: num(t && t.opball, 0, 15),     /* theirs, pocketed by accident */
     at: num(t && t.at, 0, 9e15) || Date.now(),
   };
