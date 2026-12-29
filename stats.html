@@ -148,8 +148,9 @@ input:focus, select:focus { outline: none; border-color: rgba(212,161,60,.6); }
 .end { font-family: 'Space Mono', monospace; font-size: 13px; font-weight: 700; letter-spacing: .08em;
   text-transform: uppercase; padding: 17px 6px; border-radius: 8px; border: 1px solid var(--edge);
   background: rgba(0,0,0,.3); color: var(--bone); cursor: pointer; }
-.end.won { grid-column: 1 / -1; color: var(--green); border-color: rgba(79,174,134,.5);
+.end.won { color: var(--green); border-color: rgba(79,174,134,.5);
   background: rgba(79,174,134,.13); }
+.end.lost { color: var(--loss); border-color: rgba(192,85,63,.45); background: rgba(192,85,63,.13); }
 .end.safe { color: var(--brass); border-color: rgba(212,161,60,.4); }
 .end.foul, .end.scratch { color: var(--loss); border-color: rgba(192,85,63,.35); }
 
@@ -203,7 +204,7 @@ input:focus, select:focus { outline: none; border-color: rgba(212,161,60,.6); }
 <div class="top"><div class="top-in">
   <span class="me" id="whoami">My Stats</span>
   <span id="topbtns"></span>
-  <span class="mono" style="font-size:10px;color:var(--faint);letter-spacing:.1em">v1.00</span>
+  <span class="mono" style="font-size:10px;color:var(--faint);letter-spacing:.1em">v1.03</span>
 </div></div>
 
 <div class="wrap" id="app"></div>
@@ -264,18 +265,23 @@ function say(el, msg, bad) {
    last ball was the winner. */
 function shotsIn(t) {
   const fouled = t.end === 'foul' || t.end === 'scratch';
-  const after = (t.balls || 0) + (t.end === 'won' ? 0 : 1);
+  const done = t.end === 'won' || t.end === 'lost';
+  const after = (t.balls || 0) + (done ? 0 : 1);
   if (t.brk) {
-    if (fouled || (t.brkBalls || 0) === 0) return 1;
+    if ((fouled && !done) || (t.brkBalls || 0) === 0) return 1;
     return 1 + after;
   }
   return Math.max(1, after);
 }
 
+/* Jumps, kicks and stray opponent balls are counts, not yes or no: three
+   kicks in one turn is three. Older rows stored a plain true. */
+const cnt = v => (v === true ? 1 : (+v || 0));
+
 const blank = () => ({
   racks: 0, balls: 0, shots: 0, innings: 0, miss: 0, foul: 0, scratch: 0,
   safe: 0, safeGood: 0, jump: 0, kick: 0, foulsDrawn: 0, drawn: 0,
-  brk: 0, brkMade: 0, brkDry: 0, brkFoul: 0, brkBalls: 0,
+  lost8: 0, trun: 0, brk: 0, brkMade: 0, brkDry: 0, brkFoul: 0, brkBalls: 0,
   afterBrk: 0, afterBrkOf: 0, bnr: 0, opball: 0, matches: 0, won: 0,
 });
 
@@ -296,12 +302,16 @@ function tally(list) {
         s.balls += made;
         s.shots += shotsIn(t);
         s.opball += t.opball || 0;
-        if (t.jump) s.jump++;
-        if (t.kick) s.kick++;
+        s.jump += cnt(t.jump);
+        s.kick += cnt(t.kick);
         if (t.end === 'miss') s.miss++;
         if (t.end === 'safe') s.safe++;
         if (t.end === 'foul') s.foul++;
         if (t.end === 'scratch') { s.scratch++; s.foul++; }
+        if (t.end === 'lost') { s.lost8++; s.foul++; if (!t.noscratch) s.scratch++; }
+        /* Cleared the table in one visit: a break and run if they broke this
+           rack, a table run if they came to it after somebody else. */
+        if (t.run && t.end === 'won') { if (t.brk) s.bnr++; else s.trun++; }
 
         if (t.brk) {
           s.brk++;
@@ -315,8 +325,10 @@ function tally(list) {
             s.afterBrkOf++;
             if ((t.balls || 0) > 0) s.afterBrk++;
           } else s.brkDry++;
-          /* Broke and ran: nobody else got to the table. */
-          if (!fouled && (t.brkBalls || 0) > 0 && t.end === 'won' && turns.length === 1) s.bnr++;
+          /* Broke and ran: nobody else got to the table. Ticking Run out says
+             the same thing, so take either, never both. */
+          if (!fouled && (t.brkBalls || 0) > 0 && t.end === 'won' && turns.length === 1
+              && !t.run) s.bnr++;
         }
 
         /* A safety is judged by the turn that follows it. Get to shoot
@@ -327,7 +339,7 @@ function tally(list) {
           if (n && n.who !== t.who) {
             if (((n.balls || 0) + (n.brkBalls || 0)) === 0) s.safeGood++;
             if (n.end === 'foul' || n.end === 'scratch') s.foulsDrawn++;
-            if (n.jump || n.kick) s.drawn++;
+            if (cnt(n.jump) || cnt(n.kick)) s.drawn++;
           }
         }
       });
@@ -357,6 +369,7 @@ function draw() {
 
   if (!ME) return gate();
   if (view === 'play' && M) return play();
+  if (view === 'live' && M) return livePage();
   if (view === 'new') return newMatch();
   if (view === 'match') return matchPage(viewArg);
   if (view === 'opp') return oppPage(viewArg);
@@ -445,6 +458,7 @@ function home() {
       ${statLine('Balls', t.me.balls, t.opp.balls)}
       ${statLine('Table time', share(t.me.shots, t.opp.shots), share(t.opp.shots, t.me.shots))}
       ${statLine('Break and run', t.me.bnr, t.opp.bnr)}
+      ${statLine('Table run', t.me.trun, t.opp.trun)}
       ${statLine('Safety efficiency', pct(t.me.safeGood, t.me.safe), pct(t.opp.safeGood, t.opp.safe))}
       ${statLine('Balls per inning', per(t.me.balls, t.me.innings), per(t.opp.balls, t.opp.innings))}
       ${statLine('Shooting', pct(t.me.balls, t.me.shots), pct(t.opp.balls, t.opp.shots))}
@@ -686,12 +700,15 @@ function play() {
         <button class="end foul" data-e="foul">Foul</button>
         <button class="end scratch" data-e="scratch">Scratch</button>
         <button class="end won" data-e="won">Won the rack</button>
+        <button class="end lost" data-e="lost">Lost on the 8</button>
       </div>
 
       <div class="extras">
         <span class="chip" id="x-jump">Jump</span>
         <span class="chip" id="x-kick">Kick</span>
         <span class="chip" id="x-opball">Their ball</span>
+        <span class="chip" id="x-run">Run out</span>
+        <span class="chip" id="x-noscratch">No scratch</span>
         <button class="sp" id="undo">Undo</button>
       </div>`}
     </div>
@@ -702,12 +719,17 @@ function play() {
       <div class="tape">${r.turns.length
         ? r.turns.map(t => `<div><b>${t.who === 'me' ? 'You' : nm(M.opp)}</b> &middot; ${
             t.brk ? 'break ' + (t.brkBalls || 0) + ', then ' : ''}${t.balls} ball${
-            t.balls === 1 ? '' : 's'} &middot; ${t.end}${t.jump ? ' &middot; jump' : ''}${
-            t.kick ? ' &middot; kick' : ''}${t.opball ? ' &middot; +' + t.opball + ' of theirs' : ''}</div>`).join('')
+            t.balls === 1 ? '' : 's'} &middot; ${t.end === 'lost'
+              ? (t.noscratch ? 'lost on the 8' : 'lost on the 8, scratch') : t.end}${
+            cnt(t.jump) ? ' &middot; jump' + (cnt(t.jump) > 1 ? ' ×' + cnt(t.jump) : '') : ''}${
+            cnt(t.kick) ? ' &middot; kick' + (cnt(t.kick) > 1 ? ' ×' + cnt(t.kick) : '') : ''}${
+            t.opball ? ' &middot; +' + t.opball + ' of theirs' : ''}${
+            t.run ? ' &middot; run out' : ''}</div>`).join('')
         : '<div style="border:none;color:var(--faint)">Nothing yet.</div>'}</div>
     </div>
 
     <div style="display:flex;gap:9px">
+      <button id="livestats">Match stats</button>
       <button id="quit">Save and close</button>
       ${over ? '' : '<button class="bad" id="scrap" style="margin-left:auto">Scrap it</button>'}
     </div>
@@ -717,18 +739,29 @@ function play() {
     $('seestats').onclick = () => { const id = M.id; M = null; clearDraft(); go('match', id); };
     $('unfinish').onclick = () => { M.done = false; keep(); push(); draw(); };
   } else {
-    let jump = false, kick = false, opball = 0;
+    let jump = 0, kick = 0, opball = 0, noscratch = false, run = false;
     const tog = (id, get, set) => {
       const el = $(id);
       el.onclick = () => { set(!get()); el.classList.toggle('on', get()); };
     };
-    tog('x-jump', () => jump, v => jump = v);
-    tog('x-kick', () => kick, v => kick = v);
-    $('x-opball').onclick = () => {
-      opball = opball ? 0 : 1;
-      $('x-opball').classList.toggle('on', !!opball);
-      $('x-opball').textContent = opball ? 'Their ball ×1' : 'Their ball';
+    tog('x-run', () => run, v => run = v);
+    tog('x-noscratch', () => noscratch, v => noscratch = v);
+    /* Tap once for a jump, again for a second one, and past the fifth to clear. */
+    const counter = (id, word, cap, get, set) => {
+      const el = $(id);
+      el.onclick = () => {
+        set(get() >= cap ? 0 : get() + 1);
+        el.classList.toggle('on', !!get());
+        el.textContent = get() > 1 ? `${word} ×${get()}` : word;
+      };
     };
+    counter('x-jump', 'Jump', 5, () => jump, v => jump = v);
+    counter('x-kick', 'Kick', 5, () => kick, v => kick = v);
+    /* One of theirs you knocked in by accident. It belongs to nobody, so it
+       comes out of the ball count altogether — it is only here so the odd
+       one is on the record. Tap again for a second, a third, and once more
+       past their last ball to clear it. */
+    counter('x-opball', 'Their ball', 7, () => opball, v => opball = v);
 
     app().querySelectorAll('[data-b]').forEach(b => b.onclick = () => {
       pendBreak = +b.dataset.b;
@@ -739,7 +772,7 @@ function play() {
       app().querySelectorAll('[data-n]').forEach(x => x.classList.toggle('on', x === b));
     });
     app().querySelectorAll('[data-e]').forEach(b => b.onclick = () =>
-      commit(b.dataset.e, { jump, kick, opball }));
+      commit(b.dataset.e, { jump, kick, opball, noscratch, run }));
 
     $('swapbrk').onclick = () => {
       if (r.turns.length) return say($('psay2'), 'Undo the first turn before changing the break.', true);
@@ -755,6 +788,7 @@ function play() {
       go('home');
     };
   }
+  $('livestats').onclick = () => go('live');
   $('quit').onclick = async () => { await push(); M = null; clearDraft(); go('home'); };
 }
 
@@ -767,13 +801,17 @@ function commit(end, flags) {
     end,
     brk: onBreak,
     brkBalls: onBreak ? (pendBreak == null ? 0 : pendBreak) : 0,
-    jump: !!flags.jump, kick: !!flags.kick, opball: flags.opball || 0,
+    jump: flags.jump || 0, kick: flags.kick || 0, opball: flags.opball || 0,
+    noscratch: !!flags.noscratch,
+    run: !!flags.run,
     at: Date.now(),
   });
   pendBalls = null; pendBreak = null;
 
-  if (end === 'won') {
-    r.winner = r.turns[r.turns.length - 1].who;
+  if (end === 'won' || end === 'lost') {
+    const shooter = r.turns[r.turns.length - 1].who;
+    /* Pocket the 8 and scratch and the rack goes the other way. */
+    r.winner = end === 'won' ? shooter : (shooter === 'me' ? 'opp' : 'me');
     const s = score(M);
     if (s.me >= M.raceMe || s.opp >= M.raceOpp) M.done = true;
     /* Winner breaks the next one. One tap on Swap if your room
@@ -859,6 +897,7 @@ function statBlock(t, title, meta, head) {
     ${statLine('Balls pocketed', me.balls, opp.balls)}
     ${statLine('Ball share', share(me.balls, opp.balls), share(opp.balls, me.balls))}
     ${statLine('Break and run', me.bnr, opp.bnr)}
+    ${statLine('Table run', me.trun, opp.trun)}
     ${statLine('Innings', me.innings, opp.innings)}
     <div class="sect">Break</div>
     ${statLine('Break success', `${me.brkMade}/${me.brk} ${pct(me.brkMade, me.brk)}`,
@@ -872,6 +911,7 @@ function statBlock(t, title, meta, head) {
     ${statLine('Missed shots', me.miss, opp.miss)}
     ${statLine('Fouls', me.foul, opp.foul)}
     ${statLine('Scratches', me.scratch, opp.scratch)}
+    ${(me.lost8 || opp.lost8) ? statLine('Lost on the 8', me.lost8, opp.lost8) : ''}
     ${statLine('Balls per inning', per(me.balls, me.innings), per(opp.balls, opp.innings))}
     ${statLine('Shots made', `${me.balls}/${me.shots} ${pct(me.balls, me.shots)}`,
                              `${opp.balls}/${opp.shots} ${pct(opp.balls, opp.shots)}`)}
@@ -884,6 +924,21 @@ function statBlock(t, title, meta, head) {
     ${statLine('Jump / kick drawn', me.drawn, opp.drawn)}
     ${(me.opball || opp.opball) ? statLine('Their ball by accident', me.opball, opp.opball) : ''}
   </div>`;
+}
+
+/* The stats for the match you are in the middle of, read off the log as it
+   stands. One tap back to the table. */
+function livePage() {
+  const s = score(M);
+  app().innerHTML =
+    statBlock(tally([M]), (M.event || kindName(M.kind)) + ' · in progress', M.opp,
+      `<div class="st big" style="border-top:none">
+        <div class="l ${s.me > s.opp ? 'win' : ''}">${s.me}</div>
+        <div class="c">Score<div class="sm">${esc2(M.opp)}</div></div>
+        <div class="r ${s.opp > s.me ? 'win' : ''}">${s.opp}</div>
+      </div>`) +
+    `<button class="go" id="back" style="width:100%;padding:14px">Back to the table</button>`;
+  $('back').onclick = () => go('play');
 }
 
 function matchPage(id) {
