@@ -219,7 +219,7 @@ input:focus, select:focus { outline: none; border-color: rgba(212,161,60,.6); }
 <div class="top"><div class="top-in">
   <span class="me" id="whoami">My Stats</span>
   <span id="topbtns"></span>
-  <span class="mono" style="font-size:10px;color:var(--faint);letter-spacing:.1em">v1.10</span>
+  <span class="mono" style="font-size:10px;color:var(--faint);letter-spacing:.1em">v1.11</span>
 </div></div>
 
 <div class="wrap" id="app"></div>
@@ -411,22 +411,21 @@ function hms(ms) {
   return h ? `${h}:${p(m)}:${p(sec)}` : `${m}:${p(sec)}`;
 }
 
-/* One number for the whole performance. This is my formula, not the one on
-   the broadcast graphic — theirs is unpublished. Pocketing first, then
-   safety play, then the break, then how the racks actually fell, with fouls
-   taken off the top. Both players are scored the same way, so what it is
-   for is the gap between the two. */
-function pop(s, other) {
-  if (!s.shots) return '—';
-  const rate = (n, d, dflt) => (d > 0 ? n / d : dflt);
-  const base = 0.45 * rate(s.balls, s.shots, 0)
-             + 0.22 * rate(s.safeGood, s.safe, 0.5)
-             + 0.13 * rate(s.brkMade, s.brk, 0.5)
-             + 0.20 * rate(s.racks, s.racks + other.racks, 0.5);
-  const fouls = 350 * rate(s.foul, Math.max(1, s.innings), 0);
-  /* Scaled so a flawless match lands near 1000 and a good one in the 700s,
-     which is where the televised numbers sit. */
-  return Math.min(1000, Math.max(0, Math.round(1120 * base - fouls)));
+/* Total Performance Average — Pat Fleming's Accu-Stats metric, in use since
+   1983 and the standard the pros are measured by. Balls pocketed divided by
+   balls pocketed plus errors, on the broadcast's scale of 1000.
+
+   Accu-Stats counts five errors: a miss, a scratch on the break, a bad kick,
+   a bad safety and bad position. Four fall out of what you already enter —
+   any turn ending in a miss, a foul, a scratch or losing the 8 is one error,
+   and a safety the opponent answers by pocketing a ball is another. Bad
+   position is the one we cannot see, since nothing on the entry screen says
+   you left yourself safe, so this reads a little kinder than an Accu-Stats
+   scorer would mark it. */
+function tpa(s) {
+  const errors = s.miss + s.foul + (s.safe - s.safeGood);
+  if (!s.balls && !errors) return '—';
+  return Math.round((s.balls / (s.balls + errors)) * 1000);
 }
 
 const pct = (n, d) => (d > 0 ? Math.round((n / d) * 100) + '%' : '—');
@@ -532,7 +531,7 @@ function home() {
       ${statLine('Racks won', t.me.racks, t.opp.racks)}
       ${statLine('Balls', t.me.balls, t.opp.balls)}
       ${statLine('Table time', share(t.me.shots, t.opp.shots), share(t.opp.shots, t.me.shots))}
-      ${statLine('Overall performance', pop(t.me, t.opp), pop(t.opp, t.me))}
+      ${statLine('TPA', tpa(t.me), tpa(t.opp))}
       ${statLine('Break and run', t.me.bnr, t.opp.bnr)}
       ${statLine('Table run', t.me.trun, t.opp.trun)}
       ${statLine('Safety efficiency', pct(t.me.safeGood, t.me.safe), pct(t.opp.safeGood, t.opp.safe))}
@@ -1019,7 +1018,7 @@ function statBlock(t, title, meta, head, ms, showRacks) {
     <div class="sect">Overview</div>
     ${showRacks ? statLine('Racks', me.racks, opp.racks) : ''}
     ${statLine('Table time', share(me.shots, opp.shots), share(opp.shots, me.shots))}
-    ${statLine('Overall performance', pop(me, opp), pop(opp, me))}
+    ${statLine('TPA', tpa(me), tpa(opp))}
     ${statLine('Break and run', me.bnr, opp.bnr)}
     ${statLine('Table run', me.trun, opp.trun)}
     ${statLine('Shots taken', me.shots, opp.shots)}
