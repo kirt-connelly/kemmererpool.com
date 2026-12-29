@@ -65,6 +65,7 @@ button:disabled { opacity: .4; cursor: default; }
   color: var(--brass); padding-left: 10px; border-left: 1px solid var(--edge); }
 .pad { padding: 14px 15px; }
 .quiet { padding: 22px 15px; text-align: center; color: var(--faint); font-size: 14px; }
+.footrow { display: flex; gap: 9px; justify-content: space-between; padding: 4px 0 10px; }
 
 label.lab { display: block; font-family: 'Space Mono', monospace; font-size: 10.5px;
   font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--faint);
@@ -219,7 +220,7 @@ input:focus, select:focus { outline: none; border-color: rgba(212,161,60,.6); }
 <div class="top"><div class="top-in">
   <span class="me" id="whoami">My Stats</span>
   <span id="topbtns"></span>
-  <span class="mono" style="font-size:10px;color:var(--faint);letter-spacing:.1em">v1.12</span>
+  <span class="mono" style="font-size:10px;color:var(--faint);letter-spacing:.1em">v1.13</span>
 </div></div>
 
 <div class="wrap" id="app"></div>
@@ -574,10 +575,11 @@ function home() {
       }).join('')}</div>` : '<div class="quiet">Nothing logged yet. Start a match.</div>'}
     </div>
 
-    ${MATCHES.length ? `<div style="text-align:center;padding:4px 0 10px">
-      <button class="bad" id="wipe">Clear every match</button>
-      <div class="say" id="hsay"></div>
-    </div>` : ''}`;
+    <div class="footrow">
+      <button id="signout">Sign out</button>
+      ${MATCHES.length ? '<button class="bad" id="wipe">Clear every match</button>' : ''}
+    </div>
+    <div class="say" id="hsay" style="text-align:center"></div>`;
 
   $('new').onclick = () => go('new');
   app().querySelectorAll('[data-id]').forEach(el =>
@@ -586,6 +588,10 @@ function home() {
     el.onclick = () => go('opp', el.dataset.opp));
   app().querySelectorAll('[data-ev]').forEach(el =>
     el.onclick = () => go('event', el.dataset.ev));
+  $('signout').onclick = () => {
+    if (M && !M.done && !confirm('There is a match on the go. It is already saved — sign out anyway?')) return;
+    signOut();
+  };
   if ($('wipe')) $('wipe').onclick = async () => {
     if (!confirm(`Delete all ${MATCHES.length} matches? This cannot be undone.`)) return;
     const d = await api({ action: 'wipe', who: ME.key });
@@ -973,6 +979,15 @@ function push() {
       res(d);
     }, 400);
   });
+}
+
+/* Forget who is signed in and go back to the name screen. The matches stay
+   on the server under that name — signing back in brings them with you. */
+function signOut() {
+  try { localStorage.removeItem(SEEN); } catch (e) {}
+  clearDraft();
+  ME = null; PIN = ''; MATCHES = []; M = null;
+  go('gate');
 }
 
 /* ── The stats pages ─────────────────────────────────────────── */
