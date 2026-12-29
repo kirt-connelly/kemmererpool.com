@@ -219,7 +219,7 @@ input:focus, select:focus { outline: none; border-color: rgba(212,161,60,.6); }
 <div class="top"><div class="top-in">
   <span class="me" id="whoami">My Stats</span>
   <span id="topbtns"></span>
-  <span class="mono" style="font-size:10px;color:var(--faint);letter-spacing:.1em">v1.11</span>
+  <span class="mono" style="font-size:10px;color:var(--faint);letter-spacing:.1em">v1.12</span>
 </div></div>
 
 <div class="wrap" id="app"></div>
@@ -531,7 +531,7 @@ function home() {
       ${statLine('Racks won', t.me.racks, t.opp.racks)}
       ${statLine('Balls', t.me.balls, t.opp.balls)}
       ${statLine('Table time', share(t.me.shots, t.opp.shots), share(t.opp.shots, t.me.shots))}
-      ${statLine('TPA', tpa(t.me), tpa(t.opp))}
+      ${statLine('Total performance average', tpa(t.me), tpa(t.opp))}
       ${statLine('Break and run', t.me.bnr, t.opp.bnr)}
       ${statLine('Table run', t.me.trun, t.opp.trun)}
       ${statLine('Safety efficiency', pct(t.me.safeGood, t.me.safe), pct(t.opp.safeGood, t.opp.safe))}
@@ -1018,7 +1018,7 @@ function statBlock(t, title, meta, head, ms, showRacks) {
     <div class="sect">Overview</div>
     ${showRacks ? statLine('Racks', me.racks, opp.racks) : ''}
     ${statLine('Table time', share(me.shots, opp.shots), share(opp.shots, me.shots))}
-    ${statLine('TPA', tpa(me), tpa(opp))}
+    ${statLine('Total performance average', tpa(me), tpa(opp))}
     ${statLine('Break and run', me.bnr, opp.bnr)}
     ${statLine('Table run', me.trun, opp.trun)}
     ${statLine('Shots taken', me.shots, opp.shots)}
