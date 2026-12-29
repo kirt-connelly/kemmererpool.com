@@ -74,7 +74,8 @@ async function log(kv, key) {
    Shapes are fixed here rather than trusted from the page, so a bad
    build or a poked request can't put junk in the log that the stats
    then have to defend against. */
-const ENDS = ['miss', 'safe', 'foul', 'scratch', 'won'];
+/* 'lost' is pocketing the 8 and losing the rack with it. */
+const ENDS = ['miss', 'safe', 'foul', 'scratch', 'won', 'lost'];
 const KINDS = ['tournament', 'ladder', 'practice', 'gambling', 'other'];
 
 function cleanTurn(t) {
@@ -84,8 +85,10 @@ function cleanTurn(t) {
     end: ENDS.includes(t && t.end) ? t.end : 'miss',
     brk: !!(t && t.brk),
     brkBalls: num(t && t.brkBalls, 0, 15),
-    jump: !!(t && t.jump),
-    kick: !!(t && t.kick),
+    jump: num(t && t.jump, 0, 10),    /* more than one jump a turn happens */
+    noscratch: !!(t && t.noscratch),
+    run: !!(t && t.run),               /* cleared the table in one visit */   /* lost the 8 without the cue ball going in */
+    kick: num(t && t.kick, 0, 10),
     opball: num(t && t.opball, 0, 15),     /* theirs, pocketed by accident */
     at: num(t && t.at, 0, 9e15) || Date.now(),
   };
