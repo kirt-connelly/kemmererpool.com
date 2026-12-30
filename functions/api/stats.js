@@ -76,7 +76,7 @@ async function log(kv, key) {
    then have to defend against. */
 /* 'lost' is pocketing the 8 and losing the rack with it. */
 const ENDS = ['miss', 'safe', 'foul', 'scratch', 'won', 'lost'];
-const KINDS = ['tournament', 'ladder', 'practice', 'gambling', 'other'];
+const KINDS = ['tournament', 'ladder', 'league', 'tricity', 'gambling', 'other'];
 
 function cleanTurn(t) {
   return {
