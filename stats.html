@@ -76,9 +76,12 @@ input[type=text], input[type=date], input[type=number], input[type=tel], select 
   border: 1px solid var(--edge); color: var(--bone); }
 input:focus, select:focus { outline: none; border-color: rgba(212,161,60,.6); }
 .row { display: grid; gap: 12px; margin-bottom: 13px; }
+/* display:grid would otherwise beat the hidden attribute */
+.row[hidden] { display: none; }
 .row.two { grid-template-columns: 1fr 1fr; }
 .row.three { grid-template-columns: 1fr 1fr 1fr; }
 
+.racenote { font-size: 13.5px; color: var(--faint); margin: -4px 0 13px; }
 .chips { display: flex; flex-wrap: wrap; gap: 7px; }
 .chip { font-family: 'Space Mono', monospace; font-size: 11px; font-weight: 700;
   letter-spacing: .08em; text-transform: uppercase; padding: 8px 11px; border-radius: 5px;
@@ -220,7 +223,7 @@ input:focus, select:focus { outline: none; border-color: rgba(212,161,60,.6); }
 <div class="top"><div class="top-in">
   <span class="me" id="whoami">My Stats</span>
   <span id="topbtns"></span>
-  <span class="mono" style="font-size:10px;color:var(--faint);letter-spacing:.1em">v1.17</span>
+  <span class="mono" style="font-size:10px;color:var(--faint);letter-spacing:.1em">v1.18</span>
 </div></div>
 
 <div class="wrap" id="app"></div>
@@ -686,10 +689,11 @@ function newMatch() {
         <div class="chips" id="kinds" style="margin-bottom:14px">
           ${KINDS.map((k, i) => `<span class="chip${i === 0 ? ' on' : ''}" data-k="${k[0]}">${k[1]}</span>`).join('')}
         </div>
-        <div class="row two">
+        <div class="row two" id="racerow">
           <div><label class="lab">You race to</label><input type="number" id="rme" value="5" min="1" max="50"></div>
           <div><label class="lab">They race to</label><input type="number" id="ropp" value="5" min="1" max="50"></div>
         </div>
+        <div id="racenote" class="racenote" hidden>One game, winner takes the match.</div>
         <label class="lab">Who breaks first</label>
         <div class="chips" id="firstbrk" style="margin-bottom:16px">
           <span class="chip on" data-b="me">Me</span><span class="chip" data-b="opp">Them</span>
@@ -706,9 +710,22 @@ function newMatch() {
   let kind = lastKind() || 'tournament', firstBrk = 'me';
   if ($('evchips')) $('evchips').querySelectorAll('.chip').forEach(c =>
     c.onclick = () => { $('event').value = c.dataset.ev; });
+  /* League and Tri-City are one game against one person, so there is no race
+     to set. The boxes go away and come back with what was in them. */
+  const ONE_GAME = ['league', 'tricity'];
+  let heldMe = '5', heldOpp = '5';
+  const syncRace = () => {
+    const one = ONE_GAME.includes(kind);
+    if (one && !$('racerow').hidden) { heldMe = $('rme').value; heldOpp = $('ropp').value; }
+    $('racerow').hidden = one;
+    $('racenote').hidden = !one;
+    $('rme').value = one ? '1' : heldMe;
+    $('ropp').value = one ? '1' : heldOpp;
+  };
   const kc = $('kinds').querySelector(`.chip[data-k="${kind}"]`);
   if (kc) { $('kinds').querySelectorAll('.chip').forEach(x => x.classList.remove('on')); kc.classList.add('on'); }
-  chipGroup('kinds', 'k', v => kind = v);
+  syncRace();
+  chipGroup('kinds', 'k', v => { kind = v; syncRace(); });
   chipGroup('firstbrk', 'b', v => firstBrk = v);
 
   $('cancel').onclick = () => go('home');
