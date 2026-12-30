@@ -94,8 +94,14 @@ table.ros { width: 100%; border-collapse: collapse; margin-top: 4px; }
 .qr.info li::before { content: ''; position: absolute; left: 0; top: .6em;
   width: 5px; height: 5px; background: var(--brass-ink); transform: rotate(45deg); }
 
-.fine { margin-top: 18px; text-align: center; font-size: 13px; color: var(--ink-2); }
-.fine b { color: var(--ink); }
+/* Plain inline text, not a flex row. A flex container as the last child
+   of the sheet makes Chrome's print fragmenter throw it to a second
+   page, whatever its height — the sheet was 14px shorter and still
+   broke. Inline spans give the same baseline-aligned line. */
+.fine { margin-top: 15px; text-align: center; line-height: 1.25; }
+.fine .rh { font-family: 'Space Mono', monospace; font-size: 11px; font-weight: 700;
+  letter-spacing: .15em; text-transform: uppercase; color: var(--ink-2); margin-right: 7px; }
+.fine .rn { font-family: 'Alfa Slab One', Georgia, serif; font-size: 23px; color: var(--ink); }
 
 @media (max-width: 700px) {
   .sheet { padding: 26px 20px; min-height: 0; }
@@ -132,7 +138,7 @@ table.ros { width: 100%; border-collapse: collapse; margin-top: 4px; }
 <div class="sheets" id="sheets"></div>
 
 <script src="qrcode.js"></script>
-<script src="tricity.js?v=1.06"></script>
+<script src="tricity.js?v=1.05"></script>
 <script>
 /* ═══════════════════════════════════════════════════════════════
    tricity-roster.html?e=kemmerer&t=<team id>   one team
@@ -192,7 +198,7 @@ function sheet(t) {
        equal 12 too. */
     `${TC_RULES.countTop} man teams, ${TC_RULES.rounds * TC_RULES.countTop} game format`,
     'BCA rules apply',
-    'Text wins to (307) 359-9593',
+    'Questions or problems, text Trevor at (307) 359-9593',
   ];
   const info = [EV.checkin, EV.fee, EV.deadline ? 'Sign up deadline ' + EV.deadline : '']
     .concat(EV.info && EV.info.length ? EV.info : rules)
@@ -228,7 +234,10 @@ function sheet(t) {
       </div>
     </div>
 
-    <div class="fine"><b>Handicap:</b> 1 ball per ${TC_RULES.perBall} Fargo difference &middot; max ${TC_RULES.maxPerRound} per round, ${TC_RULES.maxPerMatch} per match</div>
+    <div class="fine">
+      <span class="rh">Text your wins to</span>
+      <span class="rn">(435)&nbsp;709-5304</span>
+    </div>
   </section>`;
 }
 
