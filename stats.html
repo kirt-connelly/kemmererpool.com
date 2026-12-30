@@ -220,7 +220,7 @@ input:focus, select:focus { outline: none; border-color: rgba(212,161,60,.6); }
 <div class="top"><div class="top-in">
   <span class="me" id="whoami">My Stats</span>
   <span id="topbtns"></span>
-  <span class="mono" style="font-size:10px;color:var(--faint);letter-spacing:.1em">v1.13</span>
+  <span class="mono" style="font-size:10px;color:var(--faint);letter-spacing:.1em">v1.15</span>
 </div></div>
 
 <div class="wrap" id="app"></div>
@@ -302,7 +302,7 @@ function shotsIn(t) {
 const cnt = v => (v === true ? 1 : (+v || 0));
 
 const blank = () => ({
-  racks: 0, balls: 0, shots: 0, innings: 0, miss: 0, foul: 0, scratch: 0,
+  racks: 0, rackCount: 0, balls: 0, shots: 0, innings: 0, scoring: 0, miss: 0, foul: 0, scratch: 0,
   safe: 0, safeGood: 0, foulsDrawn: 0, drawn: 0,
   lost8: 0, trun: 0, jumps: 0, jumpOk: 0, jumpMake: 0,
   kicks: 0, kickOk: 0, kickMake: 0, brk: 0, brkMade: 0, brkDry: 0, brkFoul: 0, brkBalls: 0,
@@ -317,12 +317,18 @@ function tally(list) {
     if (m.done) { if (r.me > r.opp) me.won++; else if (r.opp > r.me) opp.won++; }
 
     (m.racks || []).forEach(rack => {
+      /* Both players play every rack. */
+      me.rackCount++; opp.rackCount++;
       if (rack.winner) (rack.winner === 'me' ? me : opp).racks++;
       const turns = rack.turns || [];
       turns.forEach((t, i) => {
         const s = t.who === 'me' ? me : opp;
         const made = (t.balls || 0) + (t.brkBalls || 0);
         s.innings++;
+        /* A safety that pockets nothing was never an attempt to score, so it
+           stays out of the balls-per-inning average. Make four and then play
+           safe and the inning counts in full, with its four balls. */
+        if (!(t.end === 'safe' && made === 0)) s.scoring++;
         s.balls += made;
         s.shots += shotsIn(t);
         s.opball += t.opball || 0;
@@ -427,6 +433,18 @@ function tpa(s) {
   const errors = s.miss + s.foul + (s.safe - s.safeGood);
   if (!s.balls && !errors) return '—';
   return Math.round((s.balls / (s.balls + errors)) * 1000);
+}
+
+/* Every shot that failed, over the racks played. A safety is not a miss —
+   it was never an attempt at a ball — but a foul, a scratch and losing the
+   8 all are. Both players play every rack, so the racks in the match are
+   the denominator for each of them. */
+function missRate(s) {
+  const bad = s.miss + s.foul;
+  /* Racks played, not racks won — the one you are standing in counts, so
+     the number means something before the first rack is over. */
+  const racks = s.rackCount;
+  return racks > 0 ? `${bad}/${racks} ${(bad / racks).toFixed(1)}` : '—';
 }
 
 const pct = (n, d) => (d > 0 ? Math.round((n / d) * 100) + '%' : '—');
@@ -536,7 +554,7 @@ function home() {
       ${statLine('Break and run', t.me.bnr, t.opp.bnr)}
       ${statLine('Table run', t.me.trun, t.opp.trun)}
       ${statLine('Safety efficiency', pct(t.me.safeGood, t.me.safe), pct(t.opp.safeGood, t.opp.safe))}
-      ${statLine('Balls pocketed per inning', per(t.me.balls, t.me.innings), per(t.opp.balls, t.opp.innings))}
+      ${statLine('Balls pocketed per inning', per(t.me.balls, t.me.scoring), per(t.opp.balls, t.opp.scoring))}
       ${statLine('Shooting', pct(t.me.balls, t.me.shots), pct(t.opp.balls, t.opp.shots))}
     </div>` : ''}
 
@@ -1051,7 +1069,10 @@ function statBlock(t, title, meta, head, ms, showRacks) {
     ${statLine('Fouls', me.foul, opp.foul)}
     ${statLine('Missed shots', me.miss, opp.miss)}
     ${statLine('Balls pocketed', me.balls, opp.balls)}
-    ${statLine('Balls pocketed per inning', per(me.balls, me.innings), per(opp.balls, opp.innings))}
+    ${statLine('Balls pocketed per inning',
+        `${me.balls}/${me.scoring} ${per(me.balls, me.scoring)}`,
+        `${opp.balls}/${opp.scoring} ${per(opp.balls, opp.scoring)}`)}
+    ${statLine('Misses per rack', missRate(me), missRate(opp))}
     ${statLine('Scratches', me.scratch, opp.scratch)}
     ${(me.lost8 || opp.lost8) ? statLine('Lost on the 8', me.lost8, opp.lost8) : ''}
     ${statLine('Shots made', `${me.balls}/${me.shots} ${pct(me.balls, me.shots)}`,
