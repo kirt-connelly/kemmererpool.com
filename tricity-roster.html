@@ -116,8 +116,22 @@ table.ros { width: 100%; border-collapse: collapse; margin-top: 4px; }
   body { background: #fff; }
   .bar, .msg { display: none !important; }
   .sheets { padding: 0; }
+  /* The sheet used to be held at 10.2in so it filled the page. Against a
+     phone's print margins that is taller than the paper, and every team
+     ran to two sheets. Let it be its own height instead — about 9in of
+     content, which clears any printer's margins — and drop the auto
+     margin that pinned the footer to the bottom edge. */
   .sheet { max-width: none; box-shadow: none; border-radius: 0; margin: 0; padding: .1in .15in 0;
-    min-height: 10.2in; break-after: page; page-break-after: always; background: #fff; }
+    min-height: 0; break-after: page; page-break-after: always; background: #fff; }
+  /* Tightened so a six-name roster still comes in under a page. A team
+     only plays four, but the sheet lists everyone and greys the rest. */
+  .qrs { margin-top: 16px; padding-top: 0; }
+  .qr { padding: 11px 14px 10px; }
+  .qr.info { padding: 11px 15px; }
+  .qr .code { width: 1.55in; height: 1.55in; }
+  .ros td { padding: 8px 8px; }
+  .total { padding-top: 12px; padding-bottom: 12px; }
+  .fine { margin-top: 12px; }
   .sheet:last-child { break-after: auto; page-break-after: auto; }
   .qrs { grid-template-columns: 1fr 1fr; }
   .team { font-size: 64px; }
@@ -143,7 +157,7 @@ table.ros { width: 100%; border-collapse: collapse; margin-top: 4px; }
 /* ═══════════════════════════════════════════════════════════════
    tricity-roster.html?e=kemmerer&t=<team id>   one team
    tricity-roster.html?e=kemmerer               every team, a page each
-   tricity-roster v1.07
+   tricity-roster v1.08
    ═══════════════════════════════════════════════════════════════ */
 
 const E = tcEventKey();
