@@ -247,6 +247,18 @@
             <button id="undo" class="quietbtn">Undo last change</button></div>
 
           <div style="margin-top:22px;padding-top:18px;border-top:1px solid var(--edge)">
+            <label>Starting over</label>
+            <p class="sub" style="margin-top:0">
+              The two buttons below rebuild the ladder or empty it. The season is
+              under way, so they stay greyed out until this is ticked, and they
+              lock themselves again afterwards.
+            </p>
+            <label style="display:flex;align-items:center;gap:8px;margin:12px 0 0;text-transform:none;letter-spacing:0;font-family:Barlow,sans-serif;font-size:14px;color:var(--dim)">
+              <input id="unlock" type="checkbox" style="width:auto" /> unlock them
+            </label>
+          </div>
+
+          <div style="margin-top:22px;padding-top:18px;border-top:1px solid var(--edge)">
             <label>Start the ladder from the league's shooting averages</label>
             <p class="sub" style="margin-top:0">
               Takes the top 15 by AVG off the Players report. Only needed once — after
@@ -275,7 +287,7 @@
         <a href="ladder.html">The public page</a> &nbsp;&middot;&nbsp;
         <a href="officers.html">Officers</a> &nbsp;&middot;&nbsp;
         <a href="league.html?lg=8ball&view=players">Players report</a>
-        &nbsp;&middot;&nbsp; ladder admin v1.13
+        &nbsp;&middot;&nbsp; ladder admin v1.14
       </p>
     </div>
   </main>
@@ -284,7 +296,7 @@
   <script src="fargo-match.js?v=1.07"></script>
   <script>
   /* ────────────────────────────────────────────────────────────────
-     ladderadmin.html v1.11 — officers only.
+     ladderadmin.html v1.14 — officers only.
 
      The rules are enforced by /api/ladder; this page shows what a
      match would do before it's saved, and says why when the answer is
@@ -722,6 +734,7 @@
     if (!confirm('Last check — clear everything?')) return;
     const d = await api({ action: 'reset', confirm: 'RESET' });
     say($('say'), d.ok ? d.said : d.error, !d.ok);
+    relock();
   });
 
   $('undo').addEventListener('click', async () => {
@@ -736,9 +749,22 @@
     const d = await api({ action: 'seed', players: seedNames.map(p => p.name), force: true });
     say($('say'), d.ok ? d.said : d.error, !d.ok);
     if (d.ok) { $('seedbtns').classList.add('hide'); $('seedlist').textContent = ''; }
+    relock();
   });
 
+  /* The ladder is live now, so the two buttons that would undo it start
+     greyed out. Ticking the box is a deliberate act, and either button
+     re-locks itself once it has run. */
+  function lockStartOver() {
+    const open = $('unlock').checked;
+    $('seed').disabled = !open;
+    $('wipe').disabled = !open;
+  }
+  $('unlock').addEventListener('change', lockStartOver);
+  function relock() { $('unlock').checked = false; lockStartOver(); }
+
   $('mdate').value = today();
+  lockStartOver();
   $('paydate').value = today();
   load().then(signedIn => { if (signedIn) opened(); }).catch(() => {});
   </script>
