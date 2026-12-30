@@ -220,7 +220,7 @@ input:focus, select:focus { outline: none; border-color: rgba(212,161,60,.6); }
 <div class="top"><div class="top-in">
   <span class="me" id="whoami">My Stats</span>
   <span id="topbtns"></span>
-  <span class="mono" style="font-size:10px;color:var(--faint);letter-spacing:.1em">v1.15</span>
+  <span class="mono" style="font-size:10px;color:var(--faint);letter-spacing:.1em">v1.17</span>
 </div></div>
 
 <div class="wrap" id="app"></div>
@@ -249,7 +249,8 @@ const app = () => $('app');
 const esc2 = s => String(s == null ? '' : s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-const KINDS = [['tournament','Tournament'],['ladder','Ladder'],['practice','Practice'],
+const KINDS = [['tournament','Tournament'],['ladder','Ladder'],
+               ['league','League'],['tricity','Tri-City'],
                ['gambling','Gambling'],['other','Other']];
 
 /* ── Talking to the server ──────────────────────────────────── */
@@ -477,7 +478,7 @@ function gate() {
       <div class="card-hd"><span class="t">My Stats</span></div>
       <div class="pad">
         <p style="color:var(--dim);font-size:14.5px;margin-bottom:14px">
-          Log tournament, ladder and practice matches shot by shot. What you
+          Log tournament, league and ladder matches shot by shot. What you
           enter is yours — nobody else sees your matches.</p>
         <label class="lab">Your name</label>
         <div id="who-slot" style="margin-bottom:13px"></div>
@@ -531,9 +532,11 @@ function home() {
   MATCHES.forEach(m => {
     const k = evKey(m);
     const r = score(m);
-    const e = byEv[k] || (byEv[k] = { key: k, name: m.event || 'No event', day: when(m),
-                                      at: m.at || 0, n: 0, w: 0, l: 0, rm: 0, ro: 0 });
+    const e = byEv[k] || (byEv[k] = { key: k, name: m.event || 'No event', at: 0,
+                                      n: 0, w: 0, l: 0, rm: 0, ro: 0, days: {} });
     e.n++; e.rm += r.me; e.ro += r.opp;
+    e.at = Math.max(e.at, m.at || 0);
+    e.days[m.date || ''] = true;
     if (m.done) { if (r.me > r.opp) e.w++; else if (r.opp > r.me) e.l++; }
   });
   const evs = Object.values(byEv).sort((a, b) => b.at - a.at);
@@ -564,7 +567,8 @@ function home() {
         <span class="d">${e.w}&ndash;${e.l}</span>
         <span class="o">${esc2(e.name)}</span>
         <span class="s">${e.rm}&ndash;${e.ro}</span>
-        <span class="sub">${esc2(e.day)} &middot; ${e.n} match${e.n === 1 ? '' : 'es'}</span>
+        <span class="sub">${e.n} match${e.n === 1 ? '' : 'es'}${
+          Object.keys(e.days).length > 1 ? ' over ' + Object.keys(e.days).length + ' nights' : ''}</span>
       </div>`).join('')}</div>
     </div>` : ''}
 
@@ -647,8 +651,11 @@ const recentEvents = () => {
   MATCHES.forEach(m => { if (m.event && !seen.includes(m.event)) seen.push(m.event); });
   return seen.slice(0, 5);
 };
-const evKey = m => (m.event || '') + '|' + (m.date || '');
-const evLabel = m => (m.event || 'No event') + ' · ' + when(m);
+/* A league runs nine weeks under one name, so the event is the name alone
+   and the weeks sit inside it. A Tri-City night is the same shape: one
+   series, several matches, broken out by date when you open it. */
+const evKey = m => (m.event || '').trim().toLowerCase();
+const evLabel = m => m.event || 'No event';
 const when = m => {
   const s = m.date || new Date(m.at).toISOString().slice(0, 10);
   const p = s.split('-').map(Number);
@@ -1169,23 +1176,36 @@ function eventPage(key) {
   if (!list.length) { go('home'); return; }
   const t = tally(list);
   const name = list[0].event || 'No event';
+  /* Newest night first, matches in the order they were played. */
+  const nights = {};
+  list.forEach(m => (nights[m.date || ''] || (nights[m.date || ''] = [])).push(m));
+  const days = Object.keys(nights).sort().reverse();
   app().innerHTML =
-    statBlock(t, name, when(list[0]) + ' · ' + list.length + ' match' + (list.length === 1 ? '' : 'es'),
+    statBlock(t, name, list.length + ' match' + (list.length === 1 ? '' : 'es')
+      + (days.length > 1 ? ' · ' + days.length + ' nights' : ''),
       `<div class="st big" style="border-top:none">
         <div class="cl ${t.me.won > t.opp.won ? 'win' : ''}">${t.me.won}</div>
         <div class="c">Matches won</div>
         <div class="cr ${t.opp.won > t.me.won ? 'win' : ''}">${t.opp.won}</div>
       </div>`, elapsed(list), true) +
-    `<div class="card"><div class="card-hd"><span class="t">Every match</span></div>
-      <div class="mlist">${list.map(m => {
-        const r = score(m);
-        return `<div class="ml" data-id="${esc2(m.id)}">
-          <span class="d">${esc2(kindName(m.kind))}</span>
-          <span class="o">${esc2(m.opp || '—')}</span>
-          <span class="s ${m.done && r.me > r.opp ? 'w' : m.done ? 'l' : ''}">${r.me}&ndash;${r.opp}</span>
-          <span class="sub">${esc2(m.where || '')}</span></div>`;
-      }).join('')}</div></div>
-    <button id="back">Matches</button>`;
+    days.map(d => {
+      const ms = nights[d];
+      const n = tally(ms);
+      const w = ms.filter(m => m.done && score(m).me > score(m).opp).length;
+      const l = ms.filter(m => m.done && score(m).opp > score(m).me).length;
+      return `<div class="card">
+        <div class="card-hd"><span class="t">${esc2(when(ms[0]))}</span>
+          <span class="m">${w}&ndash;${l} &middot; racks ${n.me.racks}&ndash;${n.opp.racks}</span></div>
+        <div class="mlist">${ms.map(m => {
+          const r = score(m);
+          return `<div class="ml" data-id="${esc2(m.id)}">
+            <span class="d">${esc2(kindName(m.kind))}</span>
+            <span class="o">${esc2(m.opp || '—')}</span>
+            <span class="s">${r.me}&ndash;${r.opp}</span>
+            <span class="sub">${esc2(m.where || '')}${m.done ? '' : ' &middot; unfinished'}</span></div>`;
+        }).join('')}</div></div>`;
+    }).join('') +
+    `<button id="back">Matches</button>`;
   $('back').onclick = () => go('home');
   app().querySelectorAll('[data-id]').forEach(el => el.onclick = () => go('match', el.dataset.id));
 }
