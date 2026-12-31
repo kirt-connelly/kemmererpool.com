@@ -223,7 +223,7 @@ input:focus, select:focus { outline: none; border-color: rgba(212,161,60,.6); }
 <div class="top"><div class="top-in">
   <span class="me" id="whoami">My Stats</span>
   <span id="topbtns"></span>
-  <span class="mono" style="font-size:10px;color:var(--faint);letter-spacing:.1em">v1.18</span>
+  <span class="mono" style="font-size:10px;color:var(--faint);letter-spacing:.1em">v1.19</span>
 </div></div>
 
 <div class="wrap" id="app"></div>
@@ -306,7 +306,7 @@ function shotsIn(t) {
 const cnt = v => (v === true ? 1 : (+v || 0));
 
 const blank = () => ({
-  racks: 0, rackCount: 0, balls: 0, shots: 0, innings: 0, scoring: 0, miss: 0, foul: 0, scratch: 0,
+  racks: 0, rackCount: 0, balls: 0, shots: 0, swings: 0, innings: 0, scoring: 0, miss: 0, foul: 0, scratch: 0,
   safe: 0, safeGood: 0, foulsDrawn: 0, drawn: 0,
   lost8: 0, trun: 0, jumps: 0, jumpOk: 0, jumpMake: 0,
   kicks: 0, kickOk: 0, kickMake: 0, brk: 0, brkMade: 0, brkDry: 0, brkFoul: 0, brkBalls: 0,
@@ -335,6 +335,12 @@ function tally(list) {
         if (!(t.end === 'safe' && made === 0)) s.scoring++;
         s.balls += made;
         s.shots += shotsIn(t);
+        /* Shooting percentage counts strokes you meant to pocket a ball
+           with. The safety stroke was not one of them, so it comes out of
+           the denominator — the same call as balls per inning. Everything
+           else stays in, the break and a shot you missed and fouled on
+           included. */
+        s.swings += shotsIn(t) - (t.end === 'safe' ? 1 : 0);
         s.opball += t.opball || 0;
         /* Three ways a jump or kick ends: the ball drops, you hit it
            legally and nothing drops, or you miss it and foul. The first two
@@ -1099,8 +1105,8 @@ function statBlock(t, title, meta, head, ms, showRacks) {
     ${statLine('Misses per rack', missRate(me), missRate(opp))}
     ${statLine('Scratches', me.scratch, opp.scratch)}
     ${(me.lost8 || opp.lost8) ? statLine('Lost on the 8', me.lost8, opp.lost8) : ''}
-    ${statLine('Shots made', `${me.balls}/${me.shots} ${pct(me.balls, me.shots)}`,
-                             `${opp.balls}/${opp.shots} ${pct(opp.balls, opp.shots)}`)}
+    ${statLine('Shots made', `${me.balls}/${me.swings} ${pct(me.balls, me.swings)}`,
+                             `${opp.balls}/${opp.swings} ${pct(opp.balls, opp.swings)}`)}
     ${statLine('Jumps', `${me.jumpOk}/${me.jumps} ${pct(me.jumpOk, me.jumps)}`,
                          `${opp.jumpOk}/${opp.jumps} ${pct(opp.jumpOk, opp.jumps)}`)}
     ${(me.jumpMake || opp.jumpMake) ? statLine('Jumps made', me.jumpMake, opp.jumpMake) : ''}
