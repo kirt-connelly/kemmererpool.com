@@ -98,10 +98,10 @@ table.ros { width: 100%; border-collapse: collapse; margin-top: 4px; }
    of the sheet makes Chrome's print fragmenter throw it to a second
    page, whatever its height — the sheet was 14px shorter and still
    broke. Inline spans give the same baseline-aligned line. */
-.fine { margin-top: 15px; text-align: center; line-height: 1.25; }
-.fine .rh { font-family: 'Space Mono', monospace; font-size: 11px; font-weight: 700;
-  letter-spacing: .15em; text-transform: uppercase; color: var(--ink-2); margin-right: 7px; }
-.fine .rn { font-family: 'Alfa Slab One', Georgia, serif; font-size: 23px; color: var(--ink); }
+.fine { margin-top: 15px; text-align: center; line-height: 1.2;
+  font-family: 'Alfa Slab One', Georgia, serif; color: var(--ink); }
+.fine .rh { font-size: 22px; margin-right: 9px; }
+.fine .rn { font-size: 22px; }
 
 @media (max-width: 700px) {
   .sheet { padding: 26px 20px; min-height: 0; }
@@ -157,7 +157,7 @@ table.ros { width: 100%; border-collapse: collapse; margin-top: 4px; }
 /* ═══════════════════════════════════════════════════════════════
    tricity-roster.html?e=kemmerer&t=<team id>   one team
    tricity-roster.html?e=kemmerer               every team, a page each
-   tricity-roster v1.09
+   tricity-roster v1.10
    ═══════════════════════════════════════════════════════════════ */
 
 const E = tcEventKey();
