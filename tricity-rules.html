@@ -96,6 +96,9 @@ ol.rules li b { font-weight: 700; }
 }
 
 @media print {
+  /* On paper this is just a sentence, so the link is the same ink with a
+     line under it rather than a colour nobody's printer has. */
+  .rulelink { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
   @page { size: letter; margin: .5in; }
   .print-wrap { display: none !important; }
   .sheet { max-width: none; padding: 0; }
@@ -120,7 +123,7 @@ ol.rules li b { font-weight: 700; }
   <div class="bar-rule"></div>
 
   <ol class="rules">
-    <li>BCA rules apply.</li>
+    <li><a class="rulelink" href="bcapl-official-rules.pdf" target="_blank" rel="noopener">BCA rules</a> apply.</li>
 
     <li>If the match is tied after completion, each team captain selects one
       player from their own team who played in the match. Those two play a
@@ -153,7 +156,7 @@ ol.rules li b { font-weight: 700; }
 
   <p class="foot">
     <a href="index.html">kemmererpool.com</a> &nbsp;&middot;&nbsp;
-    tricity rules v1.10
+    tricity rules v1.11
   </p>
 
 </div>
