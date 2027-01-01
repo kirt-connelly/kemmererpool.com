@@ -157,7 +157,7 @@ table.ros { width: 100%; border-collapse: collapse; margin-top: 4px; }
 /* ═══════════════════════════════════════════════════════════════
    tricity-roster.html?e=kemmerer&t=<team id>   one team
    tricity-roster.html?e=kemmerer               every team, a page each
-   tricity-roster v1.08
+   tricity-roster v1.09
    ═══════════════════════════════════════════════════════════════ */
 
 const E = tcEventKey();
@@ -193,7 +193,7 @@ function sheet(t) {
       <td class="fr">${p.rating ? p.rating : '<span class="none">no rating</span>'}</td>
     </tr>`).join('');
 
-  const hcUrl = tcUrl('tricity-match.html', { e: E, t: t.id });
+  const rulesUrl = tcUrl('tricity-rules.html', {});
 
   /* The lines in order of what a captain needs at the table: how the
      team number is worked out, then the spot, then the ceiling on it,
@@ -242,9 +242,9 @@ function sheet(t) {
         <ul>${info.map(line => `<li>${esc(line)}</li>`).join('')}</ul>
       </div>
       <div class="qr">
-        <div class="code">${qrSvg(hcUrl)}</div>
-        <div class="h">Handicap</div>
-        <div class="d">Scan this and pick your opponent to see the spot.</div>
+        <div class="code">${qrSvg(rulesUrl)}</div>
+        <div class="h">Rules</div>
+        <div class="d">Scan this for the Tri City rules.</div>
       </div>
     </div>
 

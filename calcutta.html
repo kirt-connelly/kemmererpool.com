@@ -136,7 +136,7 @@
   .tally .l { font-size: 11px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase;
     color: var(--text3); margin-top: 3px; }
 
-  /* ── Off the top ── */
+  /* ── The Second Chance's share ── */
   .off-top { display: flex; align-items: center; justify-content: space-between; gap: 16px;
     flex-wrap: wrap; padding: 16px 18px; border-bottom: 1px solid var(--border);
     background: var(--bg); }
@@ -271,7 +271,7 @@
 </main>
 
 <footer>
-  <a href="index.html">Kemmerer Pool League</a> &nbsp;&middot;&nbsp; calcutta v1.01
+  <a href="index.html">Kemmerer Pool League</a> &nbsp;&middot;&nbsp; calcutta v1.02
 </footer>
 
 <script>
@@ -288,8 +288,8 @@
 const STORE = 'kpl-calcutta';
 
 let bids = [];                                    /* {id, team, bidder, amount, paid, split} */
-let second = 10;                                  /* off the top for the Second Chance */
-let pct  = { 1: 50, 2: 30, 3: 20 };               /* split of what's left, editable */
+let second = 10;                                  /* the Second Chance's share of the pot */
+let pct  = { 1: 50, 2: 30, 3: 10 };               /* each place's share of the pot */
 let places = { 1: '', 2: '', 3: '' };             /* winning team ids */
 
 /* ── Theme ── */
@@ -429,20 +429,21 @@ function setPlace(place, id) {
   render();
 }
 
-/* The Second Chance comes off the top, and the three places split what
-   is left. Nothing divides evenly, so each place rounds down to the
-   dollar and first takes the remainder — better than paying out more
-   than was taken in. */
+/* Every share is a straight percentage of the whole pot: 10 to the
+   Second Chance and 50/30/10 to the places, which is the hundred. The
+   Second Chance is no longer taken off the top first — that made the
+   places a share of the remaining 90, which paid out different money.
+   Nothing divides evenly, so each payout rounds down to the dollar and
+   first takes the remainder rather than paying out more than came in. */
 function secondChance(pot) { return Math.floor(pot * second / 100); }
 
 function payouts(pot) {
-  const left = pot - secondChance(pot);
   const out = {
-    1: Math.floor(left * pct[1] / 100),
-    2: Math.floor(left * pct[2] / 100),
-    3: Math.floor(left * pct[3] / 100),
+    1: Math.floor(pot * pct[1] / 100),
+    2: Math.floor(pot * pct[2] / 100),
+    3: Math.floor(pot * pct[3] / 100),
   };
-  const allotted = Math.floor(left * (pct[1] + pct[2] + pct[3]) / 100);
+  const allotted = Math.floor(pot * (pct[1] + pct[2] + pct[3]) / 100);
   out[1] += allotted - (out[1] + out[2] + out[3]);
   return out;
 }
@@ -455,15 +456,13 @@ function render() {
   const unpaid  = bids.filter(b => !b.paid).length;
 
   /* ── Totals ── */
-  const sc   = secondChance(pot);
-  const left = pot - sc;
+  const sc = secondChance(pot);
 
   document.getElementById('tally').innerHTML =
     `<div><div class="n">${money(pot)}</div><div class="l">Total pot</div></div>` +
     `<div><div class="n in">${money(inHand)}</div><div class="l">Collected</div></div>` +
     `<div><div class="n${owed ? ' owed' : ''}">${money(owed)}</div><div class="l">Still owed</div></div>` +
     `<div><div class="n gold">${money(sc)}</div><div class="l">Second Chance</div></div>` +
-    `<div><div class="n">${money(left)}</div><div class="l">Left to pay out</div></div>` +
     `<div><div class="n">${bids.length}</div><div class="l">Teams sold</div></div>`;
 
   document.getElementById('pot-meta').textContent =
@@ -497,14 +496,14 @@ function render() {
 
   /* ── Payouts ── */
   const pay   = payouts(pot);
-  const total = pct[1] + pct[2] + pct[3];
+  const total = second + pct[1] + pct[2] + pct[3];
   const names = { 1: '1st place', 2: '2nd place', 3: '3rd place' };
 
   document.getElementById('off-top').innerHTML = `
     <div class="off-top">
       <div>
         <div class="off-name">Second Chance tournament</div>
-        <div class="off-note">Comes off the top. The places below split what's left.</div>
+        <div class="off-note">Its share of the pot, the same as the places below.</div>
       </div>
       <div class="pct-row">
         <input class="inp" type="number" min="0" max="100" step="1" value="${second}"
@@ -543,18 +542,18 @@ function render() {
       <div class="pct-row">
         <input class="inp" type="number" min="0" max="100" step="1" value="${pct[p]}"
                onchange="setPct(${p}, this.value)">
-        <span>% of what's left</span>
+        <span>% of the pot</span>
       </div>
       <div class="who">${who}</div>
     </div>`;
   }).join('');
 
   document.getElementById('pay-meta').textContent =
-    `${second}% off the top, then ${total}% of ${money(left)}`;
+    `${second} / ${pct[1]} / ${pct[2]} / ${pct[3]} of the pot`;
 
   const pm = document.getElementById('pay-msg');
   if (total !== 100) {
-    pm.textContent = `The three places add up to ${total}%, not 100% of what's left.`;
+    pm.textContent = `The Second Chance and the three places add up to ${total}%, not 100% of the pot.`;
     pm.className = 'msg bad';
   } else {
     pm.textContent = bids.length
@@ -580,7 +579,6 @@ function exportCsv() {
   lines.push([q('Total pot'), q(pot)].join(','));
   lines.push([q('Collected'), q(bids.filter(b => b.paid).reduce((n, b) => n + b.amount, 0))].join(','));
   lines.push([q(`Second Chance (${second}%)`), q(secondChance(pot))].join(','));
-  lines.push([q('Left to pay out'), q(pot - secondChance(pot))].join(','));
   [1, 2, 3].forEach(p => {
     const b = bids.find(x => x.id === places[p]);
     lines.push([q(`${p} place payout (${pct[p]}%)`), q(pay[p]), q(b ? b.team : '')].join(','));
